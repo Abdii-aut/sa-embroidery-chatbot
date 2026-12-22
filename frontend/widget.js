@@ -399,6 +399,32 @@
   .sa-standalone .sa-sp-tab.active{background:#24353f}
   .sa-standalone .sa-gallery-empty .sa-empty-icon{background:#fff4d9}
   .sa-standalone .sa-gallery-empty h2{font-size:20px}
+  /* Product gallery is contextual: no empty column until a product is found. */
+  .sa-standalone #sa-app{grid-template-columns:minmax(0,1fr)}
+  .sa-standalone #sa-slide-panel{display:none!important}
+  .sa-standalone .sa-gallery-empty{display:none!important}
+  .sa-standalone.sa-has-products #sa-app{
+    grid-template-columns:minmax(0,1fr) 300px;
+  }
+  .sa-standalone.sa-has-products #sa-slide-panel.sa-slide-open{
+    display:flex!important;
+    opacity:1;transform:none;
+    border-left:1px solid #e2e8f0;
+    background:#fff;
+  }
+  .sa-standalone .sa-sp-slides{flex:none;height:250px;background:#f8fafb}
+  .sa-standalone .sa-sp-slide img{max-width:100%;max-height:100%}
+  .sa-standalone .sa-sp-info{padding:13px 14px}
+  @media(max-width:900px){
+    .sa-standalone.sa-has-products #sa-app{display:flex;flex-direction:column}
+    .sa-standalone.sa-has-products #sa-slide-panel.sa-slide-open{
+      display:flex!important;min-height:0;
+      border-left:0;border-top:1px solid #e2e8f0;
+    }
+  }
+  @media(max-width:560px){
+    .sa-standalone .sa-sp-slides{height:225px}
+  }
   @media(max-width:560px){
     .sa-standalone .sa-welcome{padding:22px 18px}
     .sa-standalone .sa-welcome-title{font-size:25px}
@@ -670,10 +696,11 @@
     ss.products = products;
     ss.activeProduct = 0;
     ss.activeImage = 0;
+    // Activate the contextual gallery only when real product results exist.
+    if (standalone) document.body.classList.add('sa-has-products');
     renderSlideProduct(0, 0);
     slidePanel.classList.add('sa-slide-open');
     if (standalone) {
-      document.body.classList.add('sa-has-products');
       if (focusGallery && window.matchMedia('(max-width: 900px)').matches) {
         requestAnimationFrame(() => slidePanel.scrollIntoView({behavior:'smooth',block:'start'}));
       }
@@ -952,7 +979,13 @@
       const toShow = verifiedProducts.length ? verifiedProducts
         : (products.length && !general.test(q) && !shipping.test(q)) ? products.slice(0, 3)
         : [];
-      if (toShow.length) showProducts(toShow);
+      // General conversation, shipping, or questions without matching products
+      // should never occupy space with an empty product inspector.
+      if (toShow.length) {
+        showProducts(toShow);
+      } else if (standalone) {
+        closeSlidePanel();
+      }
       if (wholesale.test(q) || identify.test(q) || shipping.test(q) || toShow.length) quote(q);
     }
     messages.scrollTop = messages.scrollHeight;
