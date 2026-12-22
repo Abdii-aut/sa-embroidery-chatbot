@@ -11,6 +11,8 @@
     brand: 'SA Embroidery'
   }, window.SA_CHAT_CONFIG || {});
 
+  const standalone = cfg.mode === 'standalone';
+
   /* ─── STYLES ─────────────────────────────────────────────────────────── */
   /* ─── STYLES (Matching saembroidery.com: Crisp Black, Charcoal, Slate Gray & Clean White) ─── */
   const css = `
@@ -255,6 +257,90 @@
     .sa-head{padding:15px}.sa-messages{padding:12px}
   }
   @media(prefers-reduced-motion:reduce){#sa-panel.open,#sa-slide-panel{animation:none;transition:none}#sa-launcher,.sa-product{transition:none}}
+
+  /* Standalone full-page layout: embedded widgets retain their normal styling. */
+  html.sa-standalone,body.sa-standalone{width:100%;height:100%;min-height:100%;margin:0;background:#f2f5f9}
+  body.sa-standalone{overflow:hidden}
+  .sa-standalone #sa-launcher{display:none!important}
+  #sa-app{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,370px);width:100%;height:100dvh;min-height:0;background:#fff}
+  .sa-standalone #sa-panel,.sa-standalone #sa-panel.open{
+    position:relative;inset:auto;right:auto;bottom:auto;z-index:auto;
+    display:flex;width:100%;height:100%;min-height:0;border:0;border-radius:0;
+    box-shadow:none;animation:none;transform:none;
+  }
+  .sa-standalone #sa-slide-panel{
+    position:relative;inset:auto;right:auto;bottom:auto;z-index:auto;
+    display:flex!important;width:100%;height:100%;min-height:0;
+    border:0;border-left:1px solid #e2e8f0;border-radius:0;box-shadow:none;
+    opacity:1!important;transform:none!important;transition:none;overflow:hidden;
+  }
+  .sa-standalone .sa-x{display:none}
+  .sa-standalone .sa-head{padding:18px 28px}
+  .sa-standalone .sa-head-meta b{font-size:16px}
+  .sa-standalone .sa-actions{padding:12px 28px}
+  .sa-standalone .sa-chip{font-size:12px;padding:8px 14px}
+  .sa-standalone .sa-messages{padding:24px clamp(16px,3vw,40px);gap:16px}
+  .sa-standalone .sa-bubble{font-size:14px;max-width:min(82%,730px)}
+  .sa-standalone .sa-welcome{max-width:760px}
+  .sa-standalone .sa-products{grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+  .sa-standalone .sa-product{min-width:0;flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+  .sa-standalone .sa-product-thumb,.sa-standalone .sa-product-thumb-placeholder{width:100%;height:115px;object-fit:contain}
+  .sa-standalone .sa-product-content{min-height:54px}
+  .sa-standalone .sa-product strong{font-size:12.5px}
+  .sa-standalone .sa-product-actions{flex-direction:row;flex-wrap:wrap}
+  .sa-standalone .sa-view-btn,.sa-standalone .sa-mini-cart{flex:1;justify-content:center;font-size:11px;padding:8px}
+  .sa-standalone .sa-compose{padding:14px clamp(16px,3vw,40px)}
+  .sa-standalone .sa-compose input{font-size:14px}
+  .sa-standalone .sa-foot{padding:0 16px 13px;font-size:11px}
+  .sa-standalone .sa-sp-head{padding:17px 16px}
+  .sa-standalone .sa-sp-title{font-size:14px}
+  .sa-standalone .sa-sp-close{width:30px;height:30px;font-size:19px}
+  .sa-standalone .sa-sp-tabs{padding:10px;gap:7px}
+  .sa-standalone .sa-sp-tab{font-size:11px;padding:7px 9px}
+  .sa-standalone .sa-sp-slide{padding:18px}
+  .sa-standalone .sa-sp-info{padding:15px 16px}
+  .sa-standalone .sa-sp-name{font-size:13px;white-space:normal;overflow:visible}
+  .sa-standalone .sa-sp-meta{display:block;font-size:11px;line-height:1.5;color:#64748b;margin:5px 0}
+  .sa-standalone .sa-sp-price{font-size:13px}
+  .sa-standalone .sa-cart-btn{min-height:39px;font-size:12px}
+  .sa-standalone .sa-sp-wa{margin:0 16px 16px;min-height:38px;font-size:11px}
+  .sa-gallery-empty{display:none}
+  .sa-standalone:not(.sa-has-products) .sa-gallery-empty{
+    display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:12px;padding:32px;background:linear-gradient(155deg,#fff,#f8fafc);
+  }
+  .sa-standalone:not(.sa-has-products) #sa-slide-panel > :not(.sa-gallery-empty){display:none}
+  .sa-standalone .sa-gallery-empty .sa-empty-icon{
+    width:70px;height:70px;display:grid;place-items:center;background:#edf2f7;
+    border-radius:22px;font-size:32px;
+  }
+  .sa-standalone .sa-gallery-empty h2{font-size:18px;color:#0f172a;margin:4px 0 0}
+  .sa-standalone .sa-gallery-empty p{font-size:13px;color:#64748b;line-height:1.7;margin:0;max-width:260px}
+  @media(max-width:900px){
+    body.sa-standalone{overflow:auto}
+    #sa-app{width:100%;height:auto;min-height:100dvh;display:flex;flex-direction:column}
+    .sa-standalone #sa-panel,.sa-standalone #sa-panel.open{height:76dvh;min-height:450px;flex:none}
+    .sa-standalone:not(.sa-has-products) #sa-panel{height:100dvh}
+    .sa-standalone #sa-slide-panel{
+      height:auto;min-height:520px;max-height:none;flex:none;
+      border:0;border-top:1px solid #e2e8f0;
+    }
+    .sa-standalone:not(.sa-has-products) #sa-slide-panel{display:none!important}
+    .sa-standalone .sa-sp-slides{flex:none;height:350px}
+    .sa-standalone .sa-products{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  }
+  @media(max-width:560px){
+    .sa-standalone .sa-head{padding:14px 16px}
+    .sa-standalone .sa-actions{padding:10px 12px}
+    .sa-standalone .sa-messages{padding:14px}
+    .sa-standalone .sa-bubble{max-width:95%;font-size:13px}
+    .sa-standalone .sa-products{grid-template-columns:1fr}
+    .sa-standalone .sa-product{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
+    .sa-standalone .sa-product-thumb,.sa-standalone .sa-product-thumb-placeholder{width:78px;height:78px;grid-row:span 2}
+    .sa-standalone .sa-product-actions{grid-column:2}
+    .sa-standalone .sa-sp-slides{height:290px}
+    .sa-standalone .sa-compose{padding:10px 12px}
+  }
   `;
 
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
@@ -299,6 +385,11 @@
   slidePanel.id = 'sa-slide-panel';
   slidePanel.setAttribute('aria-label', 'Product image viewer');
   slidePanel.innerHTML = `
+    <div class="sa-gallery-empty" aria-label="Product gallery introduction">
+      <span class="sa-empty-icon" aria-hidden="true">🧵</span>
+      <h2>Your product gallery</h2>
+      <p>Search for embroidery parts, needles or accessories. Product images and details will appear here.</p>
+    </div>
     <div class="sa-sp-head">
       <span class="sa-sp-title">Product Gallery</span>
       <button class="sa-sp-close" type="button" aria-label="Close gallery">×</button>
@@ -324,7 +415,17 @@
     </a>
   `;
 
-  document.body.append(launch, panel, slidePanel);
+  if (standalone) {
+    document.documentElement.classList.add('sa-standalone');
+    document.body.classList.add('sa-standalone');
+    const appShell = document.createElement('main');
+    appShell.id = 'sa-app';
+    panel.classList.add('open');
+    appShell.append(panel, slidePanel);
+    document.body.append(appShell);
+  } else {
+    document.body.append(launch, panel, slidePanel);
+  }
 
   /* ─── DOM REFS ──────────────────────────────────────────────────────── */
   const messages   = panel.querySelector('#sa-messages');
@@ -499,7 +600,7 @@
     div.append(img); return div;
   }
 
-  function openSlidePanel(products) {
+  function openSlidePanel(products, focusGallery = false) {
     if (!products || !products.length) return;
     const ss = state.slide;
     ss.products = products;
@@ -507,10 +608,21 @@
     ss.activeImage = 0;
     renderSlideProduct(0, 0);
     slidePanel.classList.add('sa-slide-open');
+    if (standalone) {
+      document.body.classList.add('sa-has-products');
+      if (focusGallery && window.matchMedia('(max-width: 900px)').matches) {
+        requestAnimationFrame(() => slidePanel.scrollIntoView({behavior:'smooth',block:'start'}));
+      }
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => slidePanel.classList.add('sa-slide-visible')));
   }
 
   function closeSlidePanel() {
+    if (standalone) {
+      document.body.classList.remove('sa-has-products');
+      slidePanel.classList.remove('sa-slide-visible', 'sa-slide-open');
+      return;
+    }
     slidePanel.classList.remove('sa-slide-visible');
     setTimeout(() => slidePanel.classList.remove('sa-slide-open'), 350);
   }
@@ -578,7 +690,7 @@
     // Cart btn → go to product page
     spCartBtn.onclick = () => window.open(productUrl(p), '_blank', 'noopener,noreferrer');
     spCartBtn.textContent = '';
-    spCartBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> Add to Cart`;
+    spCartBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> ${Number(p.stock) > 0 ? 'View Product' : 'Check Availability'}`;
 
     // WA link
     spWaLink.href = whatsapp('Hello SA Embroidery, I want to order: ' + p.name + (priceStr ? ' (Price: ' + priceStr + ')' : ''));
@@ -662,12 +774,12 @@
 
       const viewBtn = document.createElement('button'); viewBtn.type = 'button';
       viewBtn.className = 'sa-view-btn'; viewBtn.textContent = '🔍 View';
-      viewBtn.addEventListener('click', () => openSlidePanel(items.slice(idx).concat(items.slice(0, idx))));
+      viewBtn.addEventListener('click', () => openSlidePanel(items.slice(idx).concat(items.slice(0, idx)), true));
       actions.append(viewBtn);
 
       const cartBtn = document.createElement('button'); cartBtn.type = 'button';
       cartBtn.className = 'sa-mini-cart';
-      cartBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Cart`;
+      cartBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>${Number(p.stock) > 0 ? 'View Product' : 'Check Availability'}`;
       cartBtn.addEventListener('click', () => window.open(productUrl(p), '_blank', 'noopener,noreferrer'));
       actions.append(cartBtn);
 
