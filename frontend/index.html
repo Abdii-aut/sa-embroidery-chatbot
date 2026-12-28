@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>SA Embroidery | AI Parts Assistant</title>
+  <meta name="description" content="Send a photo of an embroidery or sewing machine part, type its number, or ask a question. SA Embroidery helps you find the part.">
+  <!-- The picture and text that LinkedIn and WhatsApp show for a shared link. The server fills in {{BASE}}. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Which part do you need? Ask with a photo.">
+  <meta property="og:description" content="An AI parts assistant for embroidery and sewing machines, built by SA Embroidery. It also says when it is not sure.">
+  <meta property="og:url" content="{{BASE}}/">
+  <meta property="og:image" content="{{BASE}}/frontend/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/frontend/img/icon.png">
+  <link rel="stylesheet" href="/frontend/studio.css">
+</head>
+<body>
+<div id="sa-landing">
+<header class="wrap">
+  <img width="132" src="/frontend/img/logo.webp" alt="SA Embroidery">
+  <nav><a href="#parts">Parts library</a><a href="#story">Our story</a></nav>
+  <a class="contact" href="https://wa.me/923167937030" target="_blank" rel="noopener">Talk to our team ↗</a>
+</header>
+<main>
+<section class="hero wrap">
+  <div class="intro">
+    <div class="eyebrow"><i></i> AI PARTS ASSISTANT</div>
+    <h1>Find your<br><em>perfect part.</em></h1>
+    <p>Upload a photo, enter a part number, or ask about your embroidery machine.</p>
+    <form id="sa-hero-form">
+      <input id="sa-hero-input" aria-label="Ask the assistant" maxlength="1200" placeholder="What are you looking for?" required>
+      <div class="tools">
+        <label for="file0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7H7L9 4H15L17 7H21V20H3Z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg>Add photo<input id="file0" type="file" accept="image/*,.jxl,.heic,.heif,.avif,.tif,.tiff,.jfif,.webp,.bmp,.gif" multiple></label>
+        <button class="send" aria-label="Send question">↑</button>
+      </div>
+    </form>
+    <div class="try">Try <button data-query="QK230451">QK230451</button><button data-query="Why does my thread keep breaking?">Thread keeps breaking</button></div>
+  </div>
+  <div class="plate" aria-label="Featured parts">
+    <div class="grid"></div>
+    <svg class="diagram" viewBox="0 0 540 500" fill="none" aria-hidden="true">
+      <g stroke="#cecdca"><circle cx="270" cy="245" r="207" stroke-dasharray="4 6"/><circle cx="270" cy="245" r="174"/><path d="M270 8V477 M16 245H525" stroke-dasharray="4 6"/></g>
+      <g stroke="#d61936" stroke-width="1.4"><path d="M29 59V36H52 M488 36H511V59 M29 421V444H52 M488 444H511V421"/></g>
+    </svg>
+    <img id="specimen" alt="Rotary hook" src="/frontend/img/cat-hooks.webp">
+    <svg class="diagram" viewBox="0 0 540 500" fill="none" aria-hidden="true"><path d="M331 175L418 89H493" stroke="#d61936"/><circle cx="331" cy="175" r="11" stroke="white" fill="#d61936" fill-opacity=".22"/><circle cx="331" cy="175" r="5" fill="#d61936" stroke="white"/><text x="490" y="79" text-anchor="end" font-family="monospace" font-size="13" fill="#c8102e" id="fig">FIG. 01</text></svg>
+    <div class="pager"><button aria-label="Previous part">←</button><button id="part-name" data-query="Show rotary hooks">Rotary hook ↗</button><button aria-label="Next part">→</button></div>
+  </div>
+</section>
+<section class="wrap library" id="parts"><h2>Explore by category</h2><button data-query="Show embroidery machine spare parts">View all parts ↗</button><div id="categories"></div></section>
+<section class="story" id="story">
+ <div class="wrap">
+  <div class="eyebrow"><i></i> INSIDE THE ASSISTANT</div>
+  <h2>From a single photo<br>to a <em>shortlist.</em></h2>
+  <div class="walk">
+   <div class="steps">
+    <button aria-expanded="true"><small>01</small>Identify a part<span></span></button>
+    <p>Send up to three views of one part. The assistant looks for possible matches among <b>545 parts</b>. Confirm the fit before ordering.</p>
+    <button aria-expanded="false"><small>02</small>Check a number<span></span></button>
+    <p>Enter the code stamped on your part to search the catalogue directly. We’ve checked <b>296 numbers</b> against a source.</p>
+    <button aria-expanded="false"><small>03</small>Diagnose a fault<span></span></button>
+    <p>Ask in English or Roman Urdu. The assistant searches <b>111 checked notes</b> and shows the titles it used.</p>
+    <button aria-expanded="false"><small>04</small>Request a quote<span></span></button>
+    <p>Review your part, model, quantity and destination before sending a message to our sales team on WhatsApp.</p>
+   </div>
+   <div class="demo">
+    <div class="demo-frame"><img src="/frontend/img/cat-bobbin.webp" alt="Bobbin case"><i></i></div>
+    <div class="sample"><small>PHOTO · POSSIBLE MATCH</small><strong>Bobbin case</strong><button type="button" id="sample-btn">Try a photo ↗</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="biz wrap">
+ <div class="pitch">
+  <div class="eyebrow"><i></i> FOR BUSINESS OWNERS</div>
+  <h2>What if your catalogue<br>could <em>answer back?</em></h2>
+  <p>At SA Embroidery, customers often send a photo because they don’t know the part’s name. We built this assistant for our shop in Pakistan. Let’s explore how it could work with your products.</p>
+  <a class="btn" href="https://wa.me/923167937030?text=Hello%2C%20I%20want%20to%20discuss%20an%20assistant%20for%20my%20catalogue." target="_blank" rel="noopener">Discuss your catalogue ↗</a>
+ </div>
+ <svg viewBox="0 0 600 460" preserveAspectRatio="none" aria-hidden="true"><path d="M0 352 C230 540 280 -45 600 115"/><path d="M0 355 C230 531 280 -34 600 119"/><path d="M0 358 C230 522 280 -23 600 123"/><path d="M0 361 C230 513 280 -12 600 127"/><path d="M0 364 C230 504 280 -1 600 131"/><path d="M0 367 C230 495 280 10 600 135"/><path d="M0 370 C230 486 280 21 600 139"/><path d="M0 373 C230 477 280 32 600 143"/><path d="M0 376 C230 468 280 43 600 147"/><path d="M0 379 C230 459 280 54 600 151"/><path d="M0 382 C230 450 280 65 600 155"/><path d="M0 385 C230 441 280 76 600 159"/><path d="M0 388 C230 432 280 87 600 163"/><path d="M0 391 C230 423 280 98 600 167"/><path d="M0 394 C230 414 280 109 600 171"/><path d="M0 397 C230 405 280 120 600 175"/><path d="M0 400 C230 396 280 131 600 179"/><path d="M0 403 C230 387 280 142 600 183"/><path d="M0 406 C230 378 280 153 600 187"/><path d="M0 409 C230 369 280 164 600 191"/><path d="M0 412 C230 360 280 175 600 195"/><path d="M0 415 C230 351 280 186 600 199"/><path d="M0 418 C230 342 280 197 600 203"/><path d="M0 421 C230 333 280 208 600 207"/><path d="M0 424 C230 324 280 219 600 211"/><path d="M0 427 C230 315 280 230 600 215"/><path d="M0 430 C230 306 280 241 600 219"/><path d="M0 433 C230 297 280 252 600 223"/><path d="M0 436 C230 288 280 263 600 227"/><path d="M0 439 C230 279 280 274 600 231"/><path d="M0 442 C230 270 280 285 600 235"/><path d="M0 445 C230 261 280 296 600 239"/></svg>
+ <img src="/frontend/img/cat-sew.webp" alt="" loading="lazy">
+</section>
+</main></div>
+<script>
+window.SA_CHAT_CONFIG={api:'/chat',launcher:false,closeText:'Back to home'};
+</script>
+<script src="/widget.js?v=6"></script>
+<script>
+const $ = id => document.getElementById(id);
+const examples=[
+ ['bobbin','Bobbin case','PHOTO · POSSIBLE MATCH','Try a photo',()=> $('file0').click()],
+ ['example-part','Barudan needle bar assembly','QK230451 · NUMBER MATCH','Look up QK230451',()=>SAChat.send('QK230451')],
+ ['hooks','Why does my thread break?','SAMPLE QUESTION','Ask the assistant',()=>SAChat.send('Why does my thread keep breaking?')],
+ ['motor','Servo motor','WHATSAPP · QUOTE REQUEST','Start a quote',()=>SAChat.send('I need a price for a servo motor')]
+];
+const steps=document.querySelectorAll('.steps button');
+function selectStep(index){
+ const [img,name,tag,action,run]=examples[index];
+ steps.forEach((button,i)=>button.setAttribute('aria-expanded',String(i===index)));
+ const photo=document.querySelector('.demo-frame img');
+ photo.src='/frontend/img/'+(index===1?'':'cat-')+img+'.webp';
+ photo.alt=index===2?'Rotary hook':name;
+ document.querySelector('.sample small').textContent=tag;
+ document.querySelector('.sample strong').textContent=name;
+ $('sample-btn').textContent=action+' ↗';
+ $('sample-btn').onclick=run;
+}
+steps.forEach((button,index)=>button.onclick=()=>selectStep(index));
+selectStep(0);
+const parts = [
+ ['Rotary hook','hooks','Rotary hooks'],['Bobbin case','bobbin','Bobbin cases'],
+ ['Sewing machine','sew','Sewing machines'],['Servo motor','motor','Servo motors']
+];
+let position = 0;
+function selectPart(delta) {
+ position=(position+delta+parts.length)%parts.length;
+ const [title,image,group]=parts[position];
+ $('specimen').src='/frontend/img/cat-'+image+'.webp';
+ $('specimen').alt=title;
+ $('part-name').textContent=title+' ↗';
+ $('part-name').dataset.query='Show '+group;
+ $('fig').textContent='FIG. 0'+(position+1);
+}
+document.querySelector('.pager button:first-child').onclick=()=>selectPart(-1);
+document.querySelector('.pager button:last-child').onclick=()=>selectPart(1);
+for(const [,image,group] of parts){
+ const button=document.createElement('button');
+ button.dataset.query='Show '+group;
+ const photo=new Image(); photo.alt=''; photo.src='/frontend/img/cat-'+image+'.webp';
+ const arrow=document.createElement('span'); arrow.textContent='↗'; button.append(photo,group,arrow);
+ $('categories').append(button);
+}
+$('sa-landing').onclick=e=>{const b=e.target.closest('[data-query]');if(b)SAChat.send(b.dataset.query)};
+$('sa-hero-form').onsubmit=e=>{e.preventDefault();const input=$('sa-hero-input');if(input.value.trim())SAChat.send(input.value); input.value=''};
+$('file0').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length)SAChat.photos(files,$('sa-hero-input').value);$('sa-hero-input').value=''};
+document.addEventListener('sa-chat',e=>$('sa-landing').inert=e.detail.open);
+</script>
+</body></html>

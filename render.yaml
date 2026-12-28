@@ -10,7 +10,13 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL
-        value: openai/gpt-oss-20b
+        value: openai/gpt-oss-120b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_PLAN
+        value: free
       - key: PRODUCTS_API
         value: https://sa-embroidery-backend.onrender.com/api/read/Products
       - key: ALLOWED_ORIGINS

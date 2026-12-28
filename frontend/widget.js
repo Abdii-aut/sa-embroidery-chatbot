@@ -10,251 +10,244 @@
     whatsapp: '923167937030',
     brand: 'SA Embroidery'
   }, window.SA_CHAT_CONFIG || {});
+  // The logo comes from the server that serves this file, also when the chat is on another website.
+  const logo = new URL('/frontend/img/logo.webp', document.currentScript ? document.currentScript.src : location.href).href;
 
   /* ─── STYLES ─────────────────────────────────────────────────────────── */
-  /* ─── STYLES (Matching saembroidery.com: Crisp Black, Charcoal, Slate Gray & Clean White) ─── */
   const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+  .sa-refs{margin-top:12px;font-size:13px;border-top:1px solid #ddd;padding-top:8px}.sa-refs summary{color:#b21028;cursor:pointer}
 
-  #sa-panel,#sa-launcher,#sa-slide-panel{font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif}
-  #sa-panel *,#sa-slide-panel *{box-sizing:border-box}
+  /* White, ink and one red, as on the home page. Green is only for WhatsApp. */
+  #sa-panel,#sa-launcher,#sa-slide-panel{
+    --red:#c8102e;--red-dark:#a50d26;--tint:#fdf2f4;--ink:#18181b;--muted:#52525b;--line:#e4e4e7;--soft:#f5f5f5;--green:#0f7a3d;
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:var(--ink);
+  }
+  #sa-panel *,#sa-slide-panel *{box-sizing:border-box;font-family:inherit}
+  #sa-panel button,#sa-slide-panel button{cursor:pointer}
+  #sa-panel [hidden]{display:none!important}
+  #sa-launcher:focus-visible,#sa-panel button:focus-visible,#sa-panel a:focus-visible,#sa-slide-panel button:focus-visible,#sa-slide-panel a:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 
-  /* Launcher - Sleek Dark Charcoal Black */
   #sa-launcher{
-    position:fixed;right:25px;bottom:25px;z-index:99999;
-    width:62px;height:62px;
-    border:1px solid rgba(255,255,255,.18);
-    border-radius:20px;
-    display:grid;place-items:center;
-    color:#fff;
-    background:linear-gradient(135deg,#09090b 0%,#18181b 60%,#27272a 100%);
-    box-shadow:0 12px 35px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.15);
-    cursor:pointer;
-    transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease;
+    position:fixed;right:25px;bottom:25px;z-index:99997;width:62px;height:62px;border:0;border-radius:20px;
+    display:grid;place-items:center;color:#fff;background:var(--red);cursor:pointer;box-shadow:0 10px 28px rgba(24,24,27,.28);transition:background .2s;
   }
-  #sa-launcher:hover{transform:translateY(-3px);box-shadow:0 18px 45px rgba(0,0,0,.45)}
-  #sa-launcher:focus-visible,#sa-panel button:focus-visible,#sa-panel input:focus-visible,#sa-panel a:focus-visible,#sa-slide-panel button:focus-visible{outline:3px solid #18181b;outline-offset:2px}
+  #sa-launcher[hidden]{display:none}
+  #sa-launcher:hover{background:var(--red-dark)}
 
-  /* Chat panel - Fresh, high-contrast crisp white & modern slate */
-  #sa-panel{
-    --sa-ink:#0f172a;
-    --sa-charcoal:#18181b;
-    --sa-slate:#334155;
-    --sa-line:#e2e8f0;
-    --sa-muted:#64748b;
-    --sa-accent:#2563eb;
-    position:fixed;z-index:99998;right:24px;bottom:106px;
-    width:min(428px,calc(100vw - 28px));height:min(700px,calc(100dvh - 124px));
-    display:none;flex-direction:column;
-    background:#ffffff;color:var(--sa-ink);
-    border:1px solid #e2e8f0;border-radius:22px;overflow:hidden;
-    box-shadow:0 25px 70px rgba(0,0,0,.22),0 4px 18px rgba(0,0,0,.08);
-  }
-  #sa-panel.open{display:flex;animation:sa-enter .22s ease both}
-  @keyframes sa-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+  /* Whole screen: the content stays in one readable column in the middle */
+  html:has(#sa-panel.open){overflow:hidden}
+  #sa-panel{position:fixed;z-index:99998;inset:0;width:100%;height:100vh;height:100dvh;display:none;flex-direction:column;overflow:hidden;background:#fff;font-size:16px;line-height:1.6}
+  #sa-panel.open{display:flex;animation:sa-enter .2s ease both}
+  @keyframes sa-enter{from{opacity:0}to{opacity:1}}
+  #sa-panel>*{padding-left:max(24px,calc((100% - 860px)/2));padding-right:max(24px,calc((100% - 860px)/2))}
 
-  /* ── LEFT SLIDE PANEL ───────────────────────────────────────────────── */
-  #sa-slide-panel{
-    position:fixed;z-index:99997;
-    bottom:106px;
-    right:calc(24px + min(428px,calc(100vw - 28px)) + 10px);
-    width:270px;height:290px;
-    background:#fff;
-    border:1px solid #e2e8f0;
-    border-radius:18px;
-    overflow:hidden;
-    box-shadow:0 12px 40px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.06);
-    display:none;flex-direction:column;
-    transform:translateX(14px);opacity:0;
-    transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .28s ease;
-  }
-  #sa-slide-panel.sa-slide-open{display:flex}
-  #sa-slide-panel.sa-slide-visible{transform:translateX(0);opacity:1}
+  .sa-head{flex:none;display:flex;align-items:center;gap:18px;min-height:76px;padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line)}
+  .sa-head img{height:46px;width:auto;display:block}
+  .sa-availability{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+  .sa-availability:before{content:'';width:8px;height:8px;background:var(--green);border-radius:50%}
+  .sa-x{margin-left:auto;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap}
+  .sa-x:hover{border-color:var(--ink)}
 
-  /* Slide panel header - Modern Charcoal */
-  .sa-sp-head{
-    background:linear-gradient(135deg,#09090b 0%,#18181b 70%,#27272a 100%);
-    color:#fff;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
-    position:relative;
-  }
-  .sa-sp-head:after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:rgba(255,255,255,.15)}
-  .sa-sp-title{font-size:11px;font-weight:700;letter-spacing:-.1px}
-  .sa-sp-close{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;width:22px;height:22px;border-radius:6px;font-size:15px;line-height:1;cursor:pointer;transition:background .2s;display:grid;place-items:center}
-  .sa-sp-close:hover{background:rgba(255,255,255,.22)}
+  .sa-messages{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:20px;padding-top:32px;padding-bottom:32px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .sa-messages>*{flex:none}
+  .sa-bubble{max-width:64ch;white-space:pre-wrap;overflow-wrap:anywhere}
+  .sa-bot{align-self:flex-start}
+  .sa-user{align-self:flex-end;max-width:82%;padding:11px 17px;border-radius:18px;background:var(--tint)}
+  .sa-bubble strong{font-weight:700}
+  .sa-bubble a.sa-link{font-weight:600;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:4px;color:var(--ink);word-break:break-word}
 
-  /* Product tabs in slide panel */
-  .sa-sp-tabs{display:flex;gap:4px;padding:6px 8px;border-bottom:1px solid #f1f5f9;background:#f8fafc;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
-  .sa-sp-tabs::-webkit-scrollbar{display:none}
-  .sa-sp-tab{background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:4px 7px;font-size:9px;font-weight:700;color:#334155;cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0}
-  .sa-sp-tab.active{background:#334155;color:#fff;border-color:#334155}
-  .sa-sp-tab:hover:not(.active){background:#e2e8f0}
+  .sa-welcome{display:flex;flex-direction:column;align-items:flex-start}
+  .sa-welcome-title{font-size:clamp(30px,4vw,44px);line-height:1.12;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+  .sa-welcome-desc{margin-top:12px;max-width:56ch;color:var(--muted)}
 
-  /* Slideshow area */
-  .sa-sp-slides{flex:1;min-height:0;position:relative;overflow:hidden;background:#f8fafc}
-  .sa-sp-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;opacity:0;transform:translateX(30px);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
-  .sa-sp-slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
-  .sa-sp-slide.exit{opacity:0;transform:translateX(-30px)}
-  .sa-sp-slide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 4px 14px rgba(0,0,0,.06)}
-
-  /* Slide dots */
-  .sa-sp-dots{display:flex;gap:4px;justify-content:center;padding:5px 8px;flex-shrink:0;flex-wrap:wrap;background:#fff}
-  .sa-sp-dot{width:5px;height:5px;border-radius:50%;background:#cbd5e1;border:none;cursor:pointer;padding:0;transition:background .2s,transform .2s}
-  .sa-sp-dot.active{background:#334155;transform:scale(1.4)}
-
-  /* Slide nav arrows */
-  .sa-sp-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.94);border:1px solid #cbd5e1;color:#0f172a;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:12px;z-index:2;transition:all .15s;box-shadow:0 1px 5px rgba(0,0,0,.1)}
-  .sa-sp-nav:hover{background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.15)}
-  .sa-sp-prev{left:6px}
-  .sa-sp-next{right:6px}
-
-  /* Product info in slide panel */
-  .sa-sp-info{padding:8px 10px;border-top:1px solid #e2e8f0;background:#fff;flex-shrink:0}
-  .sa-sp-name{font-size:10.5px;font-weight:750;color:#0f172a;line-height:1.35;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sa-sp-meta{display:none}
-  .sa-sp-price{display:inline-block;font-size:11.5px;font-weight:800;color:#0f172a;margin-bottom:7px}
-
-  /* Cart button - Matching website Get Bulk Pricing / Request Quote */
-  .sa-cart-btn{
-    width:100%;padding:8px 10px;
-    background:#334155;
-    color:#fff;border:none;border-radius:8px;
-    font-size:10.5px;font-weight:700;
-    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
-    transition:all .2s;letter-spacing:.1px;
-    box-shadow:0 2px 8px rgba(51,65,85,.16);
-  }
-  .sa-cart-btn:hover{background:#1e293b;transform:translateY(-1px);box-shadow:0 4px 12px rgba(51,65,85,.25)}
-  .sa-cart-btn:active{transform:translateY(0)}
-  .sa-cart-btn svg{flex-shrink:0;width:12px;height:12px}
-
-  /* WA button in slide panel - Crisp WhatsApp Green */
-  .sa-sp-wa{
-    margin:0 10px 8px;padding:6px 10px;
-    background:#25D366;border:none;
-    color:#ffffff;border-radius:8px;
-    font-size:9.5px;font-weight:700;
-    display:flex;align-items:center;justify-content:center;gap:5px;
-    text-decoration:none;cursor:pointer;transition:all .15s;
-    box-shadow:0 2px 6px rgba(37,211,102,.25);
-  }
-  .sa-sp-wa:hover{background:#20ba59;transform:translateY(-1px)}
-  .sa-sp-wa svg{width:11px;height:11px;flex-shrink:0}
-
-  /* ── CHAT PANEL INTERNAL ─────────────────────────────────────────────── */
-  /* Header - Premium Black/Charcoal matching website top bar */
-  .sa-head{
-    background:linear-gradient(135deg,#09090b 0%,#18181b 60%,#27272a 100%);
-    color:#fff;padding:18px 18px 16px;
-    display:flex;align-items:center;gap:12px;position:relative;flex-shrink:0;
-  }
-  .sa-head:after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:rgba(255,255,255,.12)}
-  .sa-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#27272a;border:1px solid rgba(255,255,255,.2);font-weight:800;font-size:14px;letter-spacing:-.3px;color:#fff;flex:none}
-  .sa-head-meta{flex:1;min-width:0}
-  .sa-head-meta b{display:block;font-size:14.5px;font-weight:750;letter-spacing:-.3px;line-height:1.35;color:#ffffff}
-  .sa-head-meta small{display:block;font-size:11px;color:#a1a1aa;line-height:1.5;margin-top:2px}
-  .sa-availability{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#d4d4d8;margin-top:4px}
-  .sa-availability:before{content:'';width:6px;height:6px;background:#22c55e;border-radius:50%;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
-  .sa-x{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;width:28px;height:28px;border-radius:8px;font-size:20px;line-height:1;cursor:pointer;transition:background .2s}
-  .sa-x:hover{background:rgba(255,255,255,.2)}
-
-  /* Action Chips - Soft elegant gray pills matching productive SaaS style */
-  .sa-actions{padding:10px 14px;display:flex;gap:7px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-shrink:0}
+  /* Shortcuts above the text field */
+  .sa-actions{flex:none;display:flex;gap:8px;padding-top:10px;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
   .sa-actions::-webkit-scrollbar{display:none}
-  .sa-chip{
-    background:#e2e8f0;border:1px solid #cbd5e1;border-radius:9999px;
-    padding:6px 12px;font-size:11px;white-space:nowrap;cursor:pointer;
-    color:#334155;font-weight:600;transition:all .18s ease;
-  }
-  .sa-chip:hover{background:#cbd5e1;border-color:#94a3b8;color:#0f172a;transform:translateY(-1px)}
+  .sa-chip{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:15px;font-weight:600;white-space:nowrap}
+  .sa-retry{display:block;margin-top:12px;color:var(--red);border-color:currentColor}
+  .sa-chip:hover{border-color:var(--red);color:var(--red)}
 
-  /* Chat Messages Container - Fresh Off-White / Crisp Neutral */
-  .sa-messages{
-    flex:1;min-height:0;overflow:auto;
-    background:#f8fafc;
-    padding:16px 14px;display:flex;flex-direction:column;gap:12px;
-    scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;
-  }
+  /* Photos of a part and the machine */
+  .sa-tray{flex:none;padding-top:12px;font-size:14px;color:var(--muted)}
+  .sa-shots{display:flex;gap:10px;flex-wrap:wrap}
+  .sa-shots img{width:64px;height:64px;object-fit:cover;border-radius:12px;display:block;background:var(--soft)}
+  .sa-user .sa-shots{margin-bottom:6px}.sa-user .sa-shots img{width:96px;height:96px}
+  .sa-tray .sa-shots{margin-bottom:12px}
+  .sa-shot{position:relative}
+  .sa-shot button{position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;font-size:15px;line-height:1;padding:0}
+  .sa-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sa-field{display:block;min-width:0;font-size:14px;font-weight:600;color:var(--ink)}
+  .sa-field input{display:block;width:100%;min-width:0;margin-top:5px;min-height:46px;padding:0 14px;border:1px solid #8b8b94;border-radius:11px;background:#fff;color:var(--ink);font-size:16px;font-weight:400}
+  .sa-field input:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 4px var(--tint)}
+  #sa-panel ::placeholder{color:#6b6b74;opacity:1}
+  .sa-privacy{margin:10px 0 0;font-size:13px;line-height:1.5}
+  .sa-privacy summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
-  /* Chat Bubbles */
-  .sa-bubble{max-width:88%;padding:11px 14px;border-radius:14px;font-size:12.6px;line-height:1.68;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:.01px}
-  .sa-bot{align-self:flex-start;background:#ffffff;border:1px solid #e2e8f0;color:#0f172a;border-top-left-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-  .sa-bubble strong{font-weight:750;color:#0f172a}.sa-bubble em{font-style:italic}
-  .sa-bubble a.sa-link{color:#2563eb;font-weight:700;text-decoration:underline;word-break:break-all;transition:color .15s}
-  .sa-bubble a.sa-link:hover{color:#1d4ed8}
-  .sa-action-btn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:8px 13px;background:#334155;color:#fff!important;text-decoration:none!important;border-radius:8px;font-size:11.5px;font-weight:700;box-shadow:0 2px 8px rgba(51,65,85,.15);transition:background .2s}
-  .sa-action-btn:hover{background:#1e293b}
-  .sa-user{align-self:flex-end;background:#334155;color:#ffffff;border-top-right-radius:4px;box-shadow:0 3px 10px rgba(51,65,85,.18)}
+  .sa-compose{flex:none;display:flex;padding-top:4px}
+  .sa-box{flex:1;min-width:0;display:flex;gap:6px;padding:6px;border:1.5px solid var(--ink);border-radius:16px;margin:0}
+  .sa-box:focus-within{border-color:var(--red);box-shadow:0 0 0 4px var(--tint)}
+  .sa-box #sa-input{flex:1;min-width:0;min-height:46px;padding:0 8px;border:0;outline:0;background:none;color:var(--ink);font-size:16px}
+  .sa-box button{border:0;border-radius:11px;min-height:46px}
+  .sa-cam{flex:none;width:46px;display:grid;place-items:center;background:none;color:var(--red)}
+  .sa-cam:hover{background:var(--tint)}
+  #sa-send-btn{padding:0 22px;background:var(--red);color:#fff;font-size:16px;font-weight:600}
+  #sa-send-btn:hover{background:var(--red-dark)}
+  #sa-send-btn:disabled{opacity:.55;cursor:wait}
+  .sa-foot{flex:none;padding-top:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;line-height:1.45;text-align:center;color:var(--muted)}
+  .sa-foot a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 
-  /* Welcome Banner - Clean Corporate */
-  .sa-welcome{
-    align-self:stretch;border:1px solid #e2e8f0;border-radius:14px;
-    padding:16px 16px;background:linear-gradient(135deg,#ffffff 60%,#f8fafc);
-    box-shadow:0 4px 16px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:6px;
-  }
-  .sa-welcome-kicker{font-size:9.5px;letter-spacing:1.2px;font-weight:800;color:#64748b;text-transform:uppercase}
-  .sa-welcome-title{font-size:18px;line-height:1.3;font-weight:800;color:#09090b;letter-spacing:-.4px}
-  .sa-welcome-desc{font-size:12px;line-height:1.6;color:#475569}
-  .sa-welcome-rule{width:32px;height:2px;background:#cbd5e1;border-radius:2px;margin:2px 0}
+  /* Result of a photo or a typed number */
+  .sa-result{width:100%;display:grid;gap:14px;overflow-wrap:anywhere}
+  .sa-result h3{margin:0;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+  .sa-result p,.sa-result ul{margin:0;max-width:64ch}.sa-result ul{padding-left:18px}
+  .sa-result dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 28px;font-size:15px}
+  .sa-result dt{font-weight:700}.sa-result dd{margin:0}
+  .sa-label{justify-self:start;align-self:flex-start;padding:4px 12px;border-radius:8px;background:var(--soft);font-size:14px;font-weight:600}
+  .sa-label[data-level=found]{background:var(--ink);color:#fff}
+  .sa-label[data-level=unsure]{background:var(--tint);color:var(--red-dark)}
+  .sa-warn{color:var(--red);font-weight:600;font-size:15px}
+  .sa-note{font-size:14px;color:var(--muted)}
+  .sa-bubble .sa-warn,.sa-bubble .sa-note{display:block;margin-top:8px}
+  .sa-need{padding:14px 18px;border:2px dashed var(--red);border-radius:18px;font-size:15px}
+  .sa-more{min-height:44px;margin-top:4px;padding:0;border:0;background:none;color:var(--ink);font-size:15px;font-weight:600;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:5px}
 
-  /* Product cards in chat - Matching saembroidery.com cards */
-  .sa-products{width:100%;display:grid;gap:8px}
-  .sa-product{
-    background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;
-    display:flex;gap:10px;padding:10px;text-decoration:none;color:#0f172a;
-    transition:transform .15s,box-shadow .15s;align-items:center;
-    box-shadow:0 1px 4px rgba(0,0,0,.03);
-  }
-  .sa-product:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08);border-color:#cbd5e1}
-  .sa-product-thumb{width:52px;height:52px;object-fit:contain;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;flex-shrink:0}
-  .sa-product-thumb-placeholder{width:52px;height:52px;background:#f1f5f9;border-radius:8px;border:1px solid #e2e8f0;display:grid;place-items:center;font-size:18px;flex-shrink:0}
-  .sa-product-content{min-width:0;flex:1}
-  .sa-product strong{font-size:11.8px;line-height:1.35;display:block;margin-bottom:2px;color:#0f172a}
-  .sa-product small{display:block;font-size:10px;color:#64748b;line-height:1.45}
-  .sa-product em{display:inline-block;font-size:11px;font-style:normal;color:#0f172a;margin-top:4px;font-weight:800}
-  .sa-product-actions{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
-  .sa-view-btn{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;border-radius:6px;padding:5px 8px;font-size:9.5px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap}
-  .sa-view-btn:hover{background:#e2e8f0;color:#0f172a}
-  .sa-mini-cart{
-    background:#334155;color:#fff;border:none;border-radius:6px;
-    padding:5px 8px;font-size:9.5px;font-weight:700;
-    cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap;
-  }
-  .sa-mini-cart:hover{background:#1e293b;transform:translateY(-1px)}
+  /* Product cards */
+  .sa-products{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+  .sa-product{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:18px;background:#fff}
+  .sa-product-thumb,.sa-product-thumb-placeholder{width:100%;height:160px;padding:10px;object-fit:contain;border-radius:12px;background:#fff}
+  .sa-product-thumb-placeholder{display:grid;place-items:center;background:var(--soft);color:var(--muted);font-size:14px}
+  .sa-product-content{display:grid;gap:5px;padding:0 6px;min-width:0}
+  .sa-product .sa-label{font-size:13px;padding:2px 10px}
+  .sa-product strong{font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+  .sa-product small{font-size:14px;line-height:1.5;color:var(--muted)}
+  .sa-product .sa-num{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+  .sa-product small.sa-warn{color:var(--red);font-size:14px}
+  .sa-product-actions{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+  .sa-product-actions button{flex:1;min-height:44px;padding:0 8px;border-radius:11px;font-size:15px;font-weight:600;white-space:nowrap}
+  .sa-view-btn{border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .sa-view-btn:hover{border-color:var(--ink)}
+  .sa-mini-cart{border:0;background:var(--red);color:#fff}
+  .sa-mini-cart:hover{background:var(--red-dark)}
 
-  /* Compose Input Area - Crisp White with Slate Send Button */
-  .sa-compose{padding:12px 14px 8px;border-top:1px solid #e2e8f0;display:flex;gap:8px;background:#ffffff;flex-shrink:0}
-  .sa-compose input{
-    flex:1;min-width:0;background:#ffffff;border:1px solid #cbd5e1;
-    border-radius:10px;padding:11px 12px;font-size:12px;min-height:44px;
-    color:#0f172a;outline:none;transition:border-color .2s,box-shadow .2s;
-  }
-  .sa-compose input:focus{border-color:#334155;box-shadow:0 0 0 3px rgba(51,65,85,.1)}
-  .sa-compose button{
-    border:0;border-radius:10px;background:#334155;color:white;
-    min-width:44px;cursor:pointer;font-size:16px;transition:background .2s;
-  }
-  .sa-compose button:hover{background:#1e293b}
-  .sa-compose button:disabled{opacity:.5;cursor:wait}
+  /* WhatsApp: a link, and the price request */
+  .sa-quote-link{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--green);border-radius:11px;color:var(--green);font-size:15px;font-weight:600;text-decoration:none}
+  .sa-quote-link:hover{background:var(--green);color:#fff}
+  .sa-form{width:100%;display:grid;gap:14px;padding:20px;border:1px solid var(--line);border-radius:18px}
+  .sa-form b{font-size:20px;letter-spacing:-.02em}
+  .sa-form>button{justify-self:start;min-height:48px;padding:0 22px;border:0;border-radius:11px;background:var(--green);color:#fff;font-size:16px;font-weight:600}
+  .sa-form>button:hover{background:#0b5f2f}
 
-  /* Footer & WhatsApp CTA */
-  .sa-foot{padding:0 14px 12px;color:#64748b;background:#ffffff;text-align:center;font-size:9.5px}
-  .sa-foot a{color:#334155;text-decoration:none;font-weight:750}
-  .sa-foot a:hover{text-decoration:underline;color:#0f172a}
-  .sa-quote-link{
-    align-self:flex-start;background:#25D366;border:none;
-    color:#ffffff;text-decoration:none;padding:8px 12px;
-    border-radius:8px;font-size:11px;font-weight:750;
-    box-shadow:0 2px 8px rgba(37,211,102,.25);transition:background .15s;
-  }
-  .sa-quote-link:hover{background:#20ba59}
+  /* Larger pictures of a product */
+  #sa-slide-panel{position:fixed;z-index:99999;inset:0;margin:auto;width:min(440px,calc(100vw - 32px));height:min(600px,calc(100dvh - 32px));display:none;flex-direction:column;overflow:hidden;border-radius:18px;background:#fff;box-shadow:0 0 0 100vmax rgba(24,24,27,.45);opacity:0;transition:opacity .2s}
+  #sa-slide-panel.sa-slide-open{display:flex}
+  #sa-slide-panel.sa-slide-visible{opacity:1}
+  .sa-sp-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line)}
+  .sa-sp-title{font-weight:700}
+  .sa-sp-close{width:44px;height:44px;border:0;border-radius:11px;background:none;color:var(--ink);font-size:24px;line-height:1}
+  .sa-sp-close:hover{background:var(--soft)}
+  .sa-sp-tabs{flex:none;display:flex;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+  .sa-sp-tab{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+  .sa-sp-tab.active{border-color:var(--red);color:var(--red-dark);background:var(--tint)}
+  .sa-sp-slides{flex:1;min-height:0;position:relative;overflow:hidden}
+  .sa-sp-slide{position:absolute;inset:0;display:grid;place-items:center;padding:14px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+  .sa-sp-slide.active{opacity:1;pointer-events:auto}
+  .sa-sp-slide img{max-width:100%;max-height:100%;min-height:0;object-fit:contain}
+  .sa-sp-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:20px}
+  .sa-sp-prev{left:10px}.sa-sp-next{right:10px}
+  .sa-sp-dots{flex:none;display:flex;justify-content:center;gap:8px;padding:8px}
+  .sa-sp-dot{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:#c4c4cc}
+  .sa-sp-dot.active{background:var(--red)}
+  .sa-sp-info{flex:none;padding:12px 18px 10px;border-top:1px solid var(--line)}
+  .sa-sp-name{font-weight:600;line-height:1.35;margin-bottom:10px}.sa-sp-meta{display:none}
+  .sa-cart-btn,.sa-sp-wa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:11px;font-size:15px;font-weight:600;text-decoration:none}
+  .sa-cart-btn{width:100%;border:0;background:var(--red);color:#fff}.sa-cart-btn:hover{background:var(--red-dark)}
+  .sa-sp-wa{flex:none;margin:0 18px 18px;border:1px solid var(--green);color:var(--green)}.sa-sp-wa:hover{background:var(--green);color:#fff}
 
-  @media(max-width:800px){
-    #sa-slide-panel{display:none !important}
-    #sa-panel{right:8px;bottom:80px;width:calc(100vw - 16px);height:min(720px,calc(100dvh - 95px));border-radius:18px}
-    #sa-launcher{bottom:14px;right:14px;width:56px;height:56px}
-    .sa-head{padding:15px}.sa-messages{padding:12px}
+  @media(max-width:700px){
+    #sa-panel>*{padding-left:16px;padding-right:16px}
+    .sa-head{min-height:66px;gap:12px}.sa-head img{height:40px}
+    .sa-messages{padding-top:22px;padding-bottom:22px}
+    .sa-tray{max-height:46dvh;overflow:auto}
+    #sa-send-btn{padding:0 16px}
+    .sa-product{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 6px}
+    .sa-product-thumb,.sa-product-thumb-placeholder{height:104px;padding:4px}
+    .sa-product-actions{grid-column:1/-1}
+    .sa-form{padding:16px}
   }
-  @media(prefers-reduced-motion:reduce){#sa-panel.open,#sa-slide-panel{animation:none;transition:none}#sa-launcher,.sa-product{transition:none}}
+  #sa-panel{--rail:clamp(238px,21vw,310px);padding-left:var(--rail);background:#f7f6f3;font-family:Arial,sans-serif}
+  #sa-panel>*{padding-inline:max(24px,calc((100% - 860px)/2))}
+  #sa-panel .sa-library{position:absolute;inset:0 auto 0 0;width:var(--rail);display:flex;flex-direction:column;gap:8px;padding:24px 20px;background:#19191b;color:white;overflow:auto}
+  .sa-library>img{width:144px;filter:brightness(0) invert(1);margin:0 8px 18px}
+  .sa-library small{font:600 11px monospace!important;letter-spacing:1.8px;color:#b4b4bb;margin:26px 8px 6px}
+  .sa-library .sa-chip{display:flex;align-items:center;gap:12px;padding:6px 8px;background:none;border:none;color:#fff;font-size:14px;font-weight:500}
+  .sa-library .sa-chip:hover{background:#343436}
+  .sa-library .sa-chip img{width:42px;height:42px;background:#f4f3ef;border-radius:11px}
+  .sa-library .sa-chip span{margin-left:auto;color:#abaab0}
+  .sa-fresh{border:0;background:var(--red);color:white;font-size:14px;font-weight:600;min-height:46px;border-radius:13px}
+  .sa-side-art{margin-top:auto;border-radius:18px;background:radial-gradient(#ffffff1c 1px,transparent 1px) center/12px 12px,#28282b;padding:14px;display:grid;justify-items:start;font-size:15px}
+  .sa-side-art img{height:clamp(100px,19vh,195px);justify-self:center;filter:drop-shadow(0 12px 7px #0008);transform:rotate(-14deg)}
+  .sa-side-art button{padding:6px 0;background:none;border:none;color:#ff8391;font-size:14px}
+  #sa-panel .sa-head{background:#fff;gap:12px;padding-inline:4%;min-height:82px}
+  .sa-head img,.sa-head .sa-fresh{display:none}
+  .sa-head:before,.sa-bot:before{
+    content:'';width:42px;height:42px;border-radius:50%;
+    background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath stroke='white' stroke-width='2' d='M16 7v5'/%3E%3Ccircle cx='16' cy='7' r='2' fill='white'/%3E%3Crect x='6' y='10' width='20' height='15' rx='6' fill='white'/%3E%3Cpath stroke='%23c8102e' stroke-width='2.6' stroke-linecap='round' d='M12.5 16v3m7-3v3'/%3E%3C/svg%3E") center/100% no-repeat;
+  }
+  .sa-identity{display:grid;font-size:17px;line-height:1.35;letter-spacing:-.5px}
+  .sa-identity span{font-size:13px;color:#716e70;letter-spacing:0}
+  .sa-x{font-size:13px;border-radius:50px;min-height:38px}
+  .sa-x:before{content:'←  '}
+  .sa-messages{background:radial-gradient(#d5d1c947 .9px,transparent 1px) center/22px 22px}
+  .sa-bubble.sa-user{background:#232325;color:white;border-bottom-right-radius:4px;box-shadow:0 5px 14px #16151a10}
+  .sa-bubble.sa-bot,.sa-result,.sa-form{background:white;border:1px solid #e9e6e0;border-radius:4px 20px 20px;padding:20px;box-shadow:0 6px 18px #16151a06}
+  .sa-bot:before{display:block;width:32px;height:32px;position:absolute;left:-44px;top:0}
+  .sa-bubble.sa-bot{position:relative;margin-left:44px;max-width:min(68ch,calc(100% - 44px))}
+  .sa-result dt{border:none;padding:0;color:var(--red)}
+  .sa-result dd{font-size:15px}
+  .sa-result .sa-label[data-level=found]{background:#def6e9;color:#146744}
+  .sa-product{box-shadow:0 5px 14px #17161907;padding:12px;gap:14px;overflow:hidden}
+  .sa-product-thumb{background:#f5f4f1;mix-blend-mode:multiply}
+  .sa-product-thumb-placeholder + img{position:absolute;width:1px;height:1px;padding:0;opacity:0}
+  .sa-about summary{font-size:13px;cursor:pointer;color:var(--red)}
+  .sa-product .sa-num{font:600 13px/1.5 monospace!important}
+  .sa-product .sa-product-content{gap:7px}
+  .sa-product .sa-product-actions{padding-top:0}
+  @media(min-width:701px){.sa-product-thumb,.sa-product-thumb-placeholder{height:clamp(105px,15vh,150px)}}
+  .sa-product-content small{font-size:13px}
+  .sa-product-actions button{font-size:13px;min-height:38px}
+  .sa-actions .sa-chip{border-radius:40px;font-size:13px;min-height:36px;padding:0 13px}
+  .sa-actions .sa-chip:first-child{color:var(--red);background:#fff4f5;border-color:#efd3d8}
+  .sa-actions .sa-chip:first-child:before{content:'＋ '}
+  .sa-box{background:white;padding:9px;border:1px solid #d7d4d1;border-radius:23px;box-shadow:0 5px 20px #15151a08}
+  #sa-send-btn{width:46px;padding:0;border-radius:16px;font-size:25px}
+  .sa-cam{background:#f6f4f1!important;color:#222}
+  .sa-foot{font-size:12px;padding-block:14px}
+  .sa-welcome{align-items:center;justify-content:center;text-align:center;margin:auto}
+  .sa-welcome img{width:min(200px,22vh);filter:drop-shadow(0 10px 8px #1900001c)}
+  .sa-welcome-desc{max-width:395px}
+  #sa-panel:has(.sa-tray:not([hidden])) .sa-welcome img,
+  #sa-panel:has(.sa-tray:not([hidden])) .sa-welcome-desc{display:none}
+  #sa-panel:has(.sa-tray:not([hidden])) .sa-welcome-title{font-size:clamp(21px,3vw,30px)}
+  .sa-tray{max-height:41dvh;overflow:auto}
+  .sa-tray .sa-shots{padding-top:12px}
+  @media(max-width:900px){
+    #sa-panel{padding:0}
+    #sa-panel .sa-library,.sa-head:before{display:none}
+    .sa-head img{display:block;width:100px;height:auto}
+    .sa-head .sa-fresh{display:block;margin-left:auto;min-height:36px;width:36px;font-size:22px}
+    .sa-x{margin:0}
+  }
+  @media(max-width:600px){
+    #sa-panel>*{padding-inline:14px}
+    #sa-panel .sa-head{min-height:66px;gap:8px}
+    .sa-identity{display:none}
+    .sa-bubble.sa-bot,.sa-result,.sa-form{padding:15px;font-size:15px}
+    .sa-actions .sa-chip{min-height:34px}
+    .sa-foot{padding:9px 0;font-size:11px}
+    .sa-box{padding:6px;gap:1px}
+    .sa-x{padding:0 11px}
+  }
+  @media(prefers-reduced-motion:reduce){#sa-panel.open{animation:none}#sa-slide-panel,.sa-sp-slide{transition:none}}
   `;
 
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
@@ -270,28 +263,44 @@
   panel.id = 'sa-panel';
   panel.setAttribute('aria-label', 'SA Embroidery customer assistant');
   panel.innerHTML = `
+    <aside class="sa-library">
+      <img src="${logo}" alt="SA Embroidery">
+      <button class="sa-fresh">＋ &nbsp; New conversation</button>
+      <small>PARTS LIBRARY</small>
+      ${[['hooks','Rotary hooks'],['bobbin','Bobbin cases'],['sew','Sewing machines'],['motor','Servo motors']].map(([key,name])=>`<button class="sa-chip" data-query="Show ${name}"><img alt="" src="${new URL('cat-'+key+'.webp',logo)}">${name} <span>↗</span></button>`).join('')}
+      <div class="sa-side-art"><img alt="" src="${new URL('cat-hooks.webp',logo)}"><b>Need a closer look?</b><button id="sa-side-photo">Identify a part ↗</button></div>
+    </aside>
     <div class="sa-head">
-      <span class="sa-avatar">SA</span>
-      <div class="sa-head-meta">
-        <b>SA Embroidery Assistant</b>
-        <small>Product &amp; Wholesale Support</small>
-        <span class="sa-availability">Here to assist</span>
-      </div>
-      <button class="sa-x" type="button" aria-label="Close chat">×</button>
+      <img src="${logo}" alt="SA Embroidery" width="384" height="138">
+      <div class="sa-identity"><b>Parts assistant</b><span>SA Embroidery</span></div>
+      <button class="sa-fresh" aria-label="New conversation">＋</button>
+      <button class="sa-x" type="button">${cfg.closeText || 'Close chat'}</button>
     </div>
+    <div class="sa-messages" id="sa-messages" role="log" aria-live="polite"></div>
     <div class="sa-actions">
+      <button type="button" class="sa-chip" id="sa-photo-chip">Send a Photo</button>
       <button type="button" class="sa-chip" data-query="Show top selling products">Top Products</button>
       <button type="button" class="sa-chip" data-query="Show embroidery machine spare parts">Explore Parts</button>
       <button type="button" class="sa-chip" data-query="I need a wholesale quote">Get a Quote</button>
       <button type="button" class="sa-chip" data-query="Do you ship internationally?">Shipping</button>
-      <button type="button" class="sa-chip" data-url="https://saembroidery.com/find-my-part">Find My Part ↗</button>
     </div>
-    <div class="sa-messages" id="sa-messages" role="log" aria-live="polite"></div>
-    <form class="sa-compose" id="sa-form">
-      <input id="sa-input" maxlength="1200" placeholder="Ask about products, pricing, shipping…" aria-label="Your message" autocomplete="off" required>
-      <button id="sa-send-btn" aria-label="Send message" type="submit">➤</button>
+    <div class="sa-tray" id="sa-tray" hidden>
+      <small>One part per search. Add a full view, a close-up of the number and a view beside a ruler.</small><div class="sa-shots" id="sa-shots"></div>
+      <div class="sa-fields">
+        <label class="sa-field">Machine brand (optional)<input id="sa-brand" maxlength="60" autocomplete="off" placeholder="Tajima"></label>
+        <label class="sa-field">Machine model (optional)<input id="sa-model" maxlength="60" autocomplete="off" placeholder="On the machine plate"></label>
+      </div>
+      <div class="sa-privacy">For your privacy, keep faces, documents and personal details out of the photo.
+        <details><summary>How we use your photos</summary>We share your photos with our service providers to help identify your part. We don’t store them, but our providers may retain or review them.</details>
+      </div>
+    </div>
+    <form class="sa-compose" id="sa-form"><div class="sa-box">
+      <button class="sa-cam" id="sa-cam" type="button" aria-label="Add a photo of a part"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <input id="sa-file" type="file" accept="image/*,.jxl,.heic,.heif,.avif,.tif,.tiff,.jfif,.webp,.bmp,.gif" multiple hidden>
+      <input id="sa-input" maxlength="1200" placeholder="Ask about a part or machine…" aria-label="Your message" autocomplete="off">
+      <button id="sa-send-btn" aria-label="Send message" type="submit">↑</button></div>
     </form>
-    <div class="sa-foot">Need a specialist? <a id="sa-whatsapp" target="_blank" rel="noopener noreferrer">Contact our sales team</a></div>
+    <div class="sa-foot">Confirm the fit before ordering.  <a id="sa-whatsapp" target="_blank" rel="noopener noreferrer">Contact our sales team</a></div>
   `;
 
   /* ─── SLIDE PANEL (left side) ───────────────────────────────────────── */
@@ -312,7 +321,6 @@
     <div class="sa-sp-info" id="sa-sp-info">
       <div class="sa-sp-name" id="sa-sp-name"></div>
       <div class="sa-sp-meta" id="sa-sp-meta"></div>
-      <div class="sa-sp-price" id="sa-sp-price"></div>
       <button class="sa-cart-btn" id="sa-cart-btn" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
         Add to Cart
@@ -336,7 +344,6 @@
   const spDots     = slidePanel.querySelector('#sa-sp-dots');
   const spName     = slidePanel.querySelector('#sa-sp-name');
   const spMeta     = slidePanel.querySelector('#sa-sp-meta');
-  const spPrice    = slidePanel.querySelector('#sa-sp-price');
   const spCartBtn  = slidePanel.querySelector('#sa-cart-btn');
   const spWaLink   = slidePanel.querySelector('#sa-sp-wa');
 
@@ -345,40 +352,22 @@
   /* ─── STATE ─────────────────────────────────────────────────────────── */
   const state = {
     products: [], loaded: false, history: [], busy: false,
-    last: [], lastLanguage: 'en',
+    lastLanguage: 'en',
+    photos: [],                                  // chosen, not sent yet
+    sent: [],                                    // photos of the part the chat is about
+    shown: '',                                   // what the server showed last
+    quote: { name: '', no: '', url: '', sure: false },
     slide: { products: [], activeProduct: 0, activeImage: 0 }
   };
 
   /* ─── UTILS ─────────────────────────────────────────────────────────── */
   const stripHtml = x => String(x || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   const parseJSON = x => { if (Array.isArray(x)) return x; try { const r = JSON.parse(x); return Array.isArray(r) ? r : [] } catch { return [] } };
-  function parseSchema(x) { if (x && typeof x === 'object') return x; try { return JSON.parse(x || '{}') } catch { return {} } }
-  function positive(x) { const n = Number(x); return Number.isFinite(n) && n > 0 ? n : null }
-
-  function websitePrice(p) {
-    const schema = parseSchema(p.schema_markup);
-    const nodes = [schema, ...(Array.isArray(schema['@graph']) ? schema['@graph'] : [])];
-    let offer = null;
-    for (const node of nodes) {
-      if (!node || typeof node !== 'object') continue;
-      const offers = Array.isArray(node.offers) ? node.offers : [node.offers];
-      for (const item of offers) {
-        if (item && String(item.priceCurrency || '').toUpperCase() === 'USD') {
-          offer = positive(item.price); if (offer !== null) break;
-        }
-      }
-      if (offer !== null) break;
-    }
-    const base = positive(p.price), sale = positive(p.sale_price);
-    const listed = (p.sale === true || p.sale === 'true' || p.sale === 1) && sale !== null && base !== null && sale < base ? sale : base;
-    return offer !== null ? offer : listed;
-  }
 
   function normalize(p) {
     const imgs = parseJSON(p.product_images);
     return {
       id: p.id, name: String(p.product_name || ''), slug: String(p.url_slug || ''),
-      price: websitePrice(p), currency: 'USD', stock: Number(p.available_stock || 0),
       category: String(p.category_name || p.category1 || ''),
       short: stripHtml(p.short_description),
       description: stripHtml(p.description).slice(0, 1300),
@@ -463,34 +452,6 @@
       : cfg.site.replace(/\/$/, '') + '/products';
   }
 
-  function productPrice(p) {
-    if (typeof p.price === 'string' && p.price.trim()) {
-      return p.price.toLowerCase().startsWith('starting from') ? p.price : ('Starting from ' + p.price);
-    }
-    const val = p.price_amount > 0 ? Number(p.price_amount) : positive(p.price);
-    return val !== null ? 'Starting from $' + val.toFixed(2) : null;
-  }
-
-  function tokenise(s) {
-    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ')
-      .filter(x => x.length > 1 && !['the','and','for','with','please','need','want','show','parts','part','machine','mujhe','chahiye','hai','kya','ka','ki','rate','price','aap','mery','pas','bhai','bulk'].includes(x));
-  }
-
-  function matches(q) {
-    const terms = tokenise(q); if (!terms.length) return [];
-    return state.products.map(p => {
-      let score = 0;
-      const name = p.name.toLowerCase(), slug = p.slug.toLowerCase(), cat = p.category.toLowerCase(), desc = p.short.toLowerCase();
-      for (const t of terms) {
-        if (name.includes(t)) score += 5; if (slug.includes(t)) score += 4;
-        if (cat.includes(t)) score += 1; if (desc.includes(t)) score += 1;
-        if (String(p.id) === t) score += 20;
-      }
-      if (name.includes(q.toLowerCase())) score += 12;
-      return { p, score };
-    }).filter(v => v.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map(x => x.p);
-  }
-
   /* ─── SLIDE PANEL LOGIC ─────────────────────────────────────────────── */
 
   function buildSlide(imgUrl, alt) {
@@ -571,17 +532,13 @@
     // Product info
     spName.textContent = p.name || '';
     spMeta.textContent = [p.category, p.short_description || p.short].filter(Boolean).join(' · ').slice(0, 120) || '';
-    const priceStr = productPrice(p);
-    spPrice.textContent = priceStr ? priceStr + ' USD' : 'Price on request';
-    spPrice.style.display = priceStr ? '' : 'none';
-
     // Cart btn → go to product page
     spCartBtn.onclick = () => window.open(productUrl(p), '_blank', 'noopener,noreferrer');
     spCartBtn.textContent = '';
     spCartBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> Add to Cart`;
 
     // WA link
-    spWaLink.href = whatsapp('Hello SA Embroidery, I want to order: ' + p.name + (priceStr ? ' (Price: ' + priceStr + ')' : ''));
+    spWaLink.href = whatsapp('Hello SA Embroidery, I want to order: ' + p.name);
 
     ss.activeProduct = prodIdx;
     ss.activeImage = imgIdx;
@@ -628,200 +585,372 @@
   });
 
   /* ─── PRODUCT CARDS IN CHAT ─────────────────────────────────────────── */
-  function showProducts(items) {
-    if (!items || !items.length) return;
-    const outer = document.createElement('div'); outer.className = 'sa-products';
+  function node(tag, cls, text) {
+    const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el;
+  }
+  function add(el) { messages.append(el); messages.scrollTo({ top: el.offsetTop - messages.offsetTop - 12 }); return el; }
 
-    items.forEach((p, idx) => {
-      const card = document.createElement('div'); card.className = 'sa-product';
-
-      // Thumbnail
+  // Products of the website and parts from our list use the same card.
+  function productCards(items) {
+    const outer = node('div', 'sa-products');
+    const withImage = items.filter(p => p.image_url);
+    items.forEach(p => {
+      const card = node('div', 'sa-product');
       const thumbSrc = (p.images && p.images[0]) || p.image_url;
       if (thumbSrc) {
-        const img = document.createElement('img'); img.className = 'sa-product-thumb';
-        img.src = thumbSrc; img.loading = 'lazy'; img.alt = p.name;
-        card.append(img);
+        const img = node('img', 'sa-product-thumb');
+        const placeholder = node('div', 'sa-product-thumb-placeholder', 'Loading photo…');
+        img.onload = () => placeholder.remove();
+        img.onerror = () => { img.remove(); placeholder.textContent = 'Photo unavailable'; };
+        img.alt = p.name;
+        img.loading = 'eager';
+        img.src = thumbSrc;
+        card.append(placeholder, img);
       } else {
-        const ph = document.createElement('div'); ph.className = 'sa-product-thumb-placeholder';
-        ph.textContent = '📦'; card.append(ph);
+        const ph = node('div', 'sa-product-thumb-placeholder'); ph.textContent = 'No photo yet'; card.append(ph);
       }
 
-      // Content
-      const txt = document.createElement('div'); txt.className = 'sa-product-content';
-      const title = document.createElement('strong'); title.textContent = p.name;
-      const desc = document.createElement('small');
-      desc.textContent = (p.short || p.short_description || '').slice(0, 80) || (p.category || 'Spare part');
-      const priceStr = productPrice(p);
-      const info = document.createElement('em');
-      info.textContent = priceStr ? priceStr : (p.stock > 0 ? 'In stock' : 'Check availability');
-      txt.append(title, desc, info);
+      const txt = node('div', 'sa-product-content');
+      if (p.tag) { const tag = node('span', 'sa-label', p.tag); tag.dataset.level = p.tag === 'Number matches' ? 'found' : p.tag === 'Possible match' ? 'unsure' : ''; txt.append(tag); }
+      txt.append(node('strong', '', p.name));
+      const about = p.text || p.short_description || p.category || '';
+      if (about) {
+        if (items.length > 1) {
+          const detail = node('details', 'sa-about');
+          detail.append(node('summary', '', 'Part details'), node('small', '', about));
+          txt.append(detail);
+        } else txt.append(node('small', '', about));
+      }
+      if (p.no) txt.append(node('span', 'sa-num', 'Number: ' + p.no + (p.confirmed ? '' : ' (not confirmed)')));
+      if (p.wild) txt.append(node('small', '', 'The * in this number stands for a letter or digit that differs.'));
+      if (p.fits) txt.append(node('small', '', 'Machines: ' + p.fits));
+      if (p.source) txt.append(node('small', '', 'Source: ' + p.source));
+      if (p.reason) txt.append(node('small', '', p.reason));
+      if (p.warn) txt.append(node('small', 'sa-warn', p.warn));
+      if (!p.confirmed && !p.machine && p.tag) txt.append(node('small', 'sa-warn', 'Number not confirmed. Please ask us on WhatsApp.'));
       card.append(txt);
 
-      // Action buttons
-      const actions = document.createElement('div'); actions.className = 'sa-product-actions';
-
-      const viewBtn = document.createElement('button'); viewBtn.type = 'button';
-      viewBtn.className = 'sa-view-btn'; viewBtn.textContent = '🔍 View';
-      viewBtn.addEventListener('click', () => openSlidePanel(items.slice(idx).concat(items.slice(0, idx))));
-      actions.append(viewBtn);
-
-      const cartBtn = document.createElement('button'); cartBtn.type = 'button';
-      cartBtn.className = 'sa-mini-cart';
-      cartBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Cart`;
-      cartBtn.addEventListener('click', () => window.open(productUrl(p), '_blank', 'noopener,noreferrer'));
-      actions.append(cartBtn);
-
+      const actions = node('div', 'sa-product-actions');
+      const button = (cls, text, onClick) => { const b = node('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); actions.append(b); };
+      if (p.image_url) button('sa-view-btn', 'View', () => openSlidePanel([p, ...withImage.filter(x => x !== p)]));
+      if (p.url) button('sa-view-btn', 'Page ↗', () => window.open(productUrl(p), '_blank', 'noopener,noreferrer'));
+      button('sa-mini-cart', 'Price', () => { state.quote = { name: p.name, no: p.no || '', url: p.url || '', sure: !!p.sure }; priceForm(); });
       card.append(actions);
       outer.append(card);
     });
-
-    messages.append(outer);
-    messages.scrollTop = messages.scrollHeight;
-
-    // Auto-open slide panel with first product
-    openSlidePanel(items);
+    return outer;
   }
 
-  function quote(q) {
-    const a = document.createElement('a');
-    a.href = whatsapp('SA Embroidery product enquiry:\n' + q + (state.last.length ? '\nProducts: ' + state.last.map(p => p.name + ' (#' + p.id + ')').join(', ') : ''));
-    a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'sa-quote-link';
-    a.textContent = 'Continue on WhatsApp ↗'; messages.append(a);
+  function showProducts(items) {
+    if (!items || !items.length) return;
+    messages.append(productCards(items));
   }
 
-  async function askAI(q, products) {
-    const body = {
-      message: q, history: state.history.slice(-12), language: 'auto',
-      products: products.map(p => ({ id: p.id, name: p.name, slug: p.slug, price: productPrice(p), stock: p.stock, category: p.category, description: p.short, images: p.images, features: p.features, faqs: p.faqs }))
-    };
-    const ctrl = new AbortController(); const timeout = setTimeout(() => ctrl.abort(), 12000);
+  /* ─── RESULT OF A PHOTO OR A TYPED NUMBER ───────────────────────────── */
+  function showResult(r) {
+    const box = node('article', 'sa-result');
+    const label = node('span', 'sa-label', r.label); label.dataset.level = r.level;
+    box.append(label, node('h3', '', r.title));
+    if (r.text) box.append(node('p', '', r.text));
+    if (r.clash) box.append(node('p', 'sa-warn', r.clash));
+    if (r.facts && r.facts.length) {
+      const list = node('dl');
+      for (const [title, value] of r.facts) {
+        const row = node('div'); row.append(node('dt', '', title));
+        for (const v of [].concat(value)) row.append(node('dd', '', v));
+        list.append(row);
+      }
+      box.append(list);
+    }
+    if (r.note) box.append(node('p', 'sa-note', r.note));
+    if (r.cards && r.cards.length) box.append(productCards(r.cards));
+    if (r.needs && r.needs.length) {
+      const need = node('div', 'sa-need'), list = node('ul'), more = node('button', 'sa-view-btn sa-more', 'Add another photo of this part'), mine = state.sent;
+      r.needs.forEach(x => list.append(node('li', '', x)));
+      more.type = 'button';
+      more.addEventListener('click', () => { if (!state.photos.length) { state.photos = mine.slice(0, 2); drawPhotos(); } file.click(); });
+      need.append(node('b', '', 'Help us find the exact part'), list, more); box.append(need);
+    }
+    return add(box);
+  }
+
+  /* ─── PRICE REQUEST ON WHATSAPP ─────────────────────────────────────── */
+  const priceBox = node('form', 'sa-form');
+  priceBox.innerHTML = `
+    <b>Ask for a price on WhatsApp</b>
+    <label class="sa-field">Part<input name="part" maxlength="120" required autocomplete="off"></label>
+    <div class="sa-fields">
+      <label class="sa-field">Number (if known)<input name="no" maxlength="60" autocomplete="off"></label>
+      <label class="sa-field">Machine model<input name="machine" maxlength="80" autocomplete="off"></label>
+      <label class="sa-field">Quantity<input name="qty" type="number" min="1" max="99999" value="1" required></label>
+      <label class="sa-field">Country<input name="country" maxlength="60" required autocomplete="country-name"></label>
+    </div>
+    <button type="submit">Open WhatsApp with this request</button>`;
+  const field = name => priceBox.elements.namedItem(name);
+  // The form stays in the conversation while later searches change state.quote.
+  let draftQuote = {};
+  function priceForm() {
+    const q = state.quote, machine = [brand.value, model.value].map(x => x.trim()).filter(Boolean).join(' ');
+    if (draftQuote.name !== q.name || draftQuote.no !== q.no || draftQuote.url !== q.url) {
+      field('qty').value = '1';
+      field('machine').value = '';
+    }
+    draftQuote = { ...q };
+    field('part').value = q.name; field('no').value = q.no;
+    if (machine) field('machine').value = machine;
+    add(priceBox);
+    (field('part').value ? field('country') : field('part')).focus({ preventScroll: true });
+  }
+  // The visitor changed the part, so the old page and "number matches" no longer belong to it.
+  for (const name of ['part', 'no']) field(name).addEventListener('input', () => {
+    draftQuote.url = '';
+    draftQuote.sure = false;
+  });
+  priceBox.addEventListener('submit', e => {
+    e.preventDefault(); e.stopPropagation();
+    const v = name => field(name).value.trim(), q = draftQuote;
+    const text = ['Hello SA Embroidery, I need a price.', 'Part: ' + v('part'), 'Number: ' + (v('no') || 'not known'), 'Machine: ' + (v('machine') || 'not known'),
+      'Quantity: ' + v('qty'), 'Country: ' + v('country'), q.url && 'Page: ' + q.url,
+      q.sure ? 'The number I typed matches your list. Please confirm it before I order.' : 'The exact part is not confirmed. I will send a photo here.'].filter(Boolean).join('\n');
+    fetch(cfg.api.replace(/chat\/?$/, 'event'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"name":"quote"}', keepalive: true }).catch(() => {});
+    window.open(whatsapp(text), '_blank', 'noopener,noreferrer');
+  });
+
+  function whatsappLink(url) {
+    const a = node('a', 'sa-quote-link', 'Continue on WhatsApp ↗');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; messages.append(a);
+  }
+
+  /* ─── PHOTOS ────────────────────────────────────────────────────────── */
+  const file = panel.querySelector('#sa-file'), tray = panel.querySelector('#sa-tray'), shots = panel.querySelector('#sa-shots');
+  const brand = panel.querySelector('#sa-brand'), model = panel.querySelector('#sa-model');
+
+  // Load the larger decoders only when native browser decoding fails.
+  const decoder = name => import(new URL('../decoders/' + name, logo).href);
+  async function decodePhoto(file) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch {
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return img;
+      } catch {
+        // Inspect the file header because phones sometimes omit the MIME type.
+      } finally { URL.revokeObjectURL(url); }
+    }
+    const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+    // JPEG XL can be a bare codestream or a container with a signature box.
+    if (head.startsWith('\xff\x0a') || head.startsWith('\x00\x00\x00\x0cJXL \r\n\x87\n')) {
+      const { default: decodeJxl } = await decoder('jxl/decode.js');
+      const pixels = await decodeJxl(await file.arrayBuffer());
+      if (pixels.width * pixels.height > 50000000) throw Error('too big');
+      const canvas = document.createElement('canvas');
+      canvas.width = pixels.width;
+      canvas.height = pixels.height;
+      canvas.getContext('2d').putImageData(pixels, 0, 0);
+      return canvas;
+    }
+    if (/^....ftyp(hei[cfmsx]|mif1|msf1|avif|avis)/s.test(head) || /[.](heic|heif|avif)$/i.test(file.name)) {
+      const { heicTo } = await decoder('heic-to.min.js');
+      return heicTo({ blob: file, type: 'bitmap' });
+    }
+    if (head.startsWith('II*\0') || head.startsWith('MM\0*')) {
+      await decoder('pako_inflate.min.js');
+      await decoder('UTIF.js');
+      const bytes = await file.arrayBuffer();
+      const page = window.UTIF.decode(bytes)[0];
+      const width = page.t256[0], height = page.t257[0];
+      if (!width || !height || width * height > 50000000) throw Error('too big');
+      window.UTIF.decodeImage(bytes, page);
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const pixels = new Uint8ClampedArray(window.UTIF.toRGBA8(page));
+      canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+      return canvas;
+    }
+    throw Error('unsupported');
+  }
+
+  // Re-encode locally to remove metadata and stay under the chat payload limit.
+  async function shrink(f) {
+    const bmp = await decodePhoto(f);
     try {
-      const res = await fetch(cfg.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      if (!res.ok) throw Error('AI endpoint error');
-      const data = await res.json();
-      return typeof data === 'string' ? { answer: data, products: [] } : data;
+      if (!bmp.width || !bmp.height) throw Error('unsupported');
+      const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+      for (const side of [1400, 1000, 760]) {
+        const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+        canvas.width = Math.max(1, Math.round(bmp.width * k)); canvas.height = Math.max(1, Math.round(bmp.height * k));
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', .82).split(',')[1];
+        if (data?.startsWith('/9j/') && data.length < 1300000) return data;
+      }
+      throw Error('too big');
+    } finally { bmp.close?.(); }
+  }
+  const picture = (data, alt) => { const i = node('img'); i.src = 'data:image/jpeg;base64,' + data; i.alt = alt; return i; };
+  function drawPhotos() {
+    shots.replaceChildren(...state.photos.map((data, i) => {
+      const box = node('div', 'sa-shot'), x = node('button', '', '×');
+      x.type = 'button'; x.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+      x.addEventListener('click', () => { state.photos = state.photos.filter((_, n) => n !== i); drawPhotos(); });
+      box.append(picture(data, 'Photo ' + (i + 1)), x); return box;
+    }));
+    tray.hidden = !state.photos.length;
+    if (tray.hidden) panel.querySelector('.sa-retry')?.remove();
+  }
+  async function addPhotos(files) {
+    if (!files.length || state.busy || state.preparing) return;
+    state.preparing = true;
+    send.disabled = true;
+    const progress = msg('Preparing your photos…');
+    try {
+      for (const f of files) {
+        if (state.photos.length >= 3) { msg('You can send up to 3 photos of one part.'); break; }
+        try {
+          const data = await shrink(f);
+          if (!progress.isConnected) return; // A new conversation was started.
+          state.photos.push(data);
+        } catch (err) {
+          if (!progress.isConnected) return;
+          msg(err.message === 'too big' ? 'This photo is too large. Try a smaller copy.' :
+            'We couldn’t open this file. Try a screenshot or export the photo as a JPEG.');
+        }
+      }
+      drawPhotos();
+    } finally {
+      progress.remove();
+      state.preparing = false;
+      send.disabled = false;
+    }
+    if (matchMedia('(hover:hover)').matches) input.focus();
+  }
+  file.addEventListener('change', () => { const files = [...file.files]; file.value = ''; addPhotos(files); });
+  for (const id of ['#sa-cam', '#sa-photo-chip', '#sa-side-photo']) panel.querySelector(id).addEventListener('click', () => file.click());
+
+  /* ─── SEND MESSAGE ──────────────────────────────────────────────────── */
+  async function askServer(q, extra) {
+    const ctrl = new AbortController(), timeout = setTimeout(() => ctrl.abort(), 100000);
+    try {
+      const res = await fetch(cfg.api, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+        body: JSON.stringify({ message: q, history: state.history.slice(-12), language: 'auto', shown: state.shown, brand: brand.value.trim(), model: model.value.trim(), ...extra })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { const e = Error('server'); e.retryable = res.status >= 500 || res.status === 429; e.say = typeof data.detail === 'string' ? data.detail : ''; throw e; }
+      return data;
     } finally { clearTimeout(timeout); }
   }
 
-  const shipping  = /ship|delivery|courier|dhl|fedex|international|export|dubai|uae|saudi|ksa|uk|usa|bhej|country/i;
-  const wholesale = /bulk|wholesale|discount|quotation|quote|order|supplier|resell|quantity|kitne pieces|kitnay|rate|price|cost|qeemat/i;
-  const identify  = /photo|picture|image|identify|broken|model|compatible|part number|find my part|tasveer|tasvir/i;
-  const general   = /^(h+i+|h+y+|hey+|hello+|assalam|salam|aoa|thanks|thank you|ok|okay|how are (?:you|u)|how r u)[\s!.?]*$/i;
+  // Shows one answer of the server. "bubble" is the grey "Checking" message.
+  function showAnswer(q, data, bubble) {
+    if (data.result) {
+      bubble.remove(); const box = showResult(data.result);
+      for (const w of data.warnings || []) box.append(node('p', 'sa-warn', w));
+      if (data.after) msg(data.after);
+    } else {
+      formatReply(bubble, data.answer);
+      if (data.sources?.length) {
+        const refs = node('details', 'sa-refs');
+        refs.append(node('summary', '', 'Reference notes (' + data.sources.length + ')'));
+        for (const title of data.sources) refs.append(node('div', '', title));
+        bubble.append(refs);
+      }
+      for (const w of data.warnings || []) bubble.append(node('span', 'sa-warn', w));
+      for (const i of data.info || []) bubble.append(node('span', 'sa-note', i));
+    }
+    if (data.quote) state.quote = data.quote;
+    if (typeof data.shown === 'string') state.shown = data.shown;
+    state.history.push({ role: 'user', content: q || '(photo of a part)' }, { role: 'assistant', content: data.answer });
+    showProducts(data.products);
+    if (data.form) priceForm();
+    else if (data.whatsapp || /whats ?app|793 ?7030|واٹس|واتس/i.test(data.answer)) whatsappLink(data.whatsapp_url);
+    if (!data.form && !data.result) messages.scrollTo({ top: bubble.offsetTop - messages.offsetTop - 12 });
+  }
 
-  /* ─── SEND MESSAGE ──────────────────────────────────────────────────── */
   async function sendMessage(q) {
-    q = String(q || '').trim(); if (!q || state.busy) return;
+    q = String(q || '').trim(); const photos = state.photos;
+    if ((!q && !photos.length) || state.busy || state.preparing) return;
+    panel.querySelector('.sa-retry')?.remove();
+    welcome.remove();
+    panel.querySelectorAll('.sa-fresh').forEach(b => b.disabled = true);
     state.busy = true; send.disabled = true; input.value = '';
     state.lastLanguage = lang(q); const ur = state.lastLanguage === 'ur';
-    msg(q, 'sa-user');
-    const thinking = msg(ur ? 'Aapki request check kar raha hoon…' : 'Checking your request…');
-
-    let products = [];
-    if (state.products.length) {
-      products = matches(q);
-    } else {
-      loadCatalog().catch(() => {});
+    const mine = msg(q, 'sa-user');
+    if (photos.length) {
+      const row = node('div', 'sa-shots'); row.append(...photos.map((p, i) => picture(p, 'Your photo ' + (i + 1)))); mine.prepend(row);
+      state.photos = []; drawPhotos(); state.sent = photos;
     }
-    state.last = products;
-
-    let answer = null; let verifiedProducts = []; let isRefusal = false; let actionUrl = null;
+    let found = false, bubble = msg(photos.length ? (ur ? 'Photo dekh raha hoon. Is mein aik minute lag sakta hai…' : 'Looking at your photo. This can take up to a minute…')
+      : (ur ? 'Aapki request check kar raha hoon…' : 'Checking your request…'));
     try {
-      const response = await askAI(q, products);
-      answer = response?.answer || response?.reply || null;
-      verifiedProducts = Array.isArray(response?.products) ? response.products : [];
-      isRefusal = response?.type === 'refusal' || response?.intent === 'off_topic';
-      actionUrl = response?.action_url || null;
-    } catch (e) { console.info('AI service unavailable', e.message); }
-
-    const isFindPart = /\b(find\s+my\s+part|find\s+part|part\s+finder|part\s+dhund)\b/i.test(q);
-    if (isFindPart || actionUrl) {
-      const targetUrl = actionUrl || 'https://saembroidery.com/find-my-part';
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      if (!answer) {
-        answer = ur
-          ? 'Hamari website ka **Find My Part** tool open kar diya gaya hai:\n\n' + targetUrl
-          : 'Opening our **Find My Part** tool on the website:\n\n' + targetUrl;
+      const data = await askServer(q, photos.length ? { images: photos } : { earlier_images: state.shown ? state.sent : [] });
+      if (!photos.length && typeof data.shown === 'string' && data.intent !== 'question') state.sent = []; // the chat is about another part now
+      found = true; showAnswer(q, data, bubble);
+      if (data.follow) {
+        bubble = msg(ur ? 'Ab aap ke sawal ka jawab dekh raha hoon…' : 'Now looking at your question…');
+        showAnswer(q, await askServer(q, { follow: true, earlier_images: photos }), bubble);
+      }
+    } catch (e) {
+      formatReply(bubble, e.say || (ur ? 'Abhi jawab nahi mil saka. Dobara koshish karein, ya WhatsApp par poochein.' : 'I could not get an answer. Please try again, or ask us on WhatsApp.'));
+      whatsappLink(whatsapp('Hello SA Embroidery, I need help. ' + (q || 'I will send the photo of my part here.')));
+      if (photos.length && !found) {
+        state.photos = photos; drawPhotos(); input.value = q;
+        if (e.retryable !== false) {
+          const retry = node('button', 'sa-chip sa-retry', ur ? 'Dobara koshish karein ↻' : 'Retry photo search ↻');
+          retry.type = 'button';
+          retry.onclick = () => sendMessage(input.value);
+          bubble.append(retry);
+          retry.scrollIntoView({block: 'nearest'});
+        }
       }
     }
-
-    if (!answer) {
-      const offTopic = /\b(python|javascript|typescript|c\+\+|java|c#|ruby|php|rust|golang|html|css|coding|code|programmer|programming|recipe|biryani|cake|president|prime minister|photosynthesis|cricket|messi|football|weather|joke|poem|essay|story)\b/i;
-      if (offTopic.test(q)) {
-        isRefusal = true;
-        answer = ur
-          ? 'Main sirf SA Embroidery ka AI assistant hoon. Main sirf embroidery aur sewing machine spare parts, products, qeemat, orders, aur store services ke mutaliq madad kar sakta hoon.'
-          : 'I am the SA Embroidery assistant. I can only help with embroidery and sewing machine spare parts, products, pricing, orders, and store services.';
-      } else if (products.length) {
-        const p = products[0];
-        answer = ur
-          ? `${p.name} listed hai hamare catalog mein. ${p.short || ''}\n\nPrice: ${productPrice(p) || 'quotation par confirm hogi'}. Stock: ${p.stock}. Machine model aur quantity share karein.`
-          : `I found ${p.name} in our catalog. ${p.short || ''}\n\nListed price: ${productPrice(p) || 'available on request'}. Stock: ${p.stock}. Share your machine model and quantity for a confirmed quote.`;
-      } else if (general.test(q)) {
-        answer = ur ? 'Assalam-o-alaikum! SA Embroidery mein khush aamdeed. Kya madad kar sakta hoon?' : 'Welcome to SA Embroidery! How can I assist you today?';
-      } else if (shipping.test(q)) {
-        answer = ur ? 'Ji, SA Embroidery international shipping handle karta hai. Destination, item aur quantity bata dein.' : 'We support international shipping. Please share your destination, product and quantity.';
-      } else if (wholesale.test(q)) {
-        answer = ur ? 'Bulk quotation ke liye product name, quantity aur delivery city bhej dein.' : 'For wholesale enquiries, please share the product name, quantity and delivery country.';
-      } else if (identify.test(q)) {
-        answer = ur ? 'Machine brand, model aur part number batayein. Photo WhatsApp par share kar sakte hain.' : 'Please share the machine brand, model and part number. You can send a photo via WhatsApp.';
-      } else {
-        answer = ur ? 'Aapki request samajhna chahta hoon. Machine model, part number ya product category share karein.' : 'Could you share a part number, machine model or product category? Our team can also assist through WhatsApp.';
-      }
-    }
-
-    formatReply(thinking, answer);
-    state.history.push({ role: 'user', content: q }, { role: 'assistant', content: answer });
-
-    if (!isRefusal) {
-      const toShow = verifiedProducts.length ? verifiedProducts
-        : (products.length && !general.test(q) && !shipping.test(q)) ? products.slice(0, 3)
-        : [];
-      if (toShow.length) showProducts(toShow);
-      if (wholesale.test(q) || identify.test(q) || shipping.test(q) || toShow.length) quote(q);
-    }
-    messages.scrollTop = messages.scrollHeight;
-    state.busy = false; send.disabled = false; input.focus();
+    state.busy = false; send.disabled = false;
+    panel.querySelectorAll('.sa-fresh').forEach(b => b.disabled = false);
+    if (!priceBox.contains(document.activeElement) && matchMedia('(hover:hover)').matches) input.focus({ preventScroll: true });
   }
 
   /* ─── EVENT LISTENERS ───────────────────────────────────────────────── */
-  launch.addEventListener('click', () => {
-    panel.classList.add('open');
-    launch.style.display = 'none';
-    launch.setAttribute('aria-expanded', 'true');
-    input.focus();
+  let before = null; // where the visitor was, to go back there
+  const tellPage = open => document.dispatchEvent(new CustomEvent('sa-chat', { detail: { open } }));
+  function openChat() {
+    if (panel.classList.contains('open')) return;
+    before = document.activeElement;
+    panel.classList.add('open'); launch.hidden = true; tellPage(true);
+    if (matchMedia('(hover:hover)').matches) input.focus({ preventScroll: true }); // on a phone, focus opens the keyboard over the chat
+  }
+  function closeChat() {
+    panel.classList.remove('open'); launch.hidden = cfg.launcher === false; closeSlidePanel(); tellPage(false);
+    (launch.hidden ? before : launch)?.focus?.({ preventScroll: true });
+  }
+  launch.hidden = cfg.launcher === false;
+  launch.addEventListener('click', openChat);
+  panel.querySelector('.sa-x').addEventListener('click', closeChat);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !panel.classList.contains('open')) return;
+    if (slidePanel.classList.contains('sa-slide-open')) closeSlidePanel(); else closeChat();
   });
-  panel.querySelector('.sa-x').addEventListener('click', () => {
-    panel.classList.remove('open');
-    launch.style.display = 'grid';
-    launch.setAttribute('aria-expanded', 'false');
-    launch.focus();
-    closeSlidePanel();
-  });
+  // Used by the home page: typing, a photo or a button there opens the chat by itself.
+  window.SAChat = { open: openChat, send: q => { openChat(); sendMessage(q); }, photos: (files, question='') => { openChat(); input.value=question; addPhotos(files); } };
   form.addEventListener('submit', e => {
     e.preventDefault();
     e.stopPropagation();
     sendMessage(input.value);
   });
   panel.querySelectorAll('.sa-chip').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.url) {
-      window.open(b.dataset.url, '_blank', 'noopener,noreferrer');
-      msg(b.textContent.replace('↗', '').trim(), 'sa-user');
-      const ur = state.lastLanguage === 'ur';
-      msg(ur
-        ? 'Find My Part tool open kar diya gaya hai: ' + b.dataset.url
-        : 'Opening Find My Part tool: ' + b.dataset.url);
-      return;
-    }
     if (b.dataset.query) sendMessage(b.dataset.query);
   }));
 
   /* ─── WELCOME MESSAGE ───────────────────────────────────────────────── */
   const welcome = document.createElement('div'); welcome.className = 'sa-welcome';
-  const wKicker = document.createElement('div'); wKicker.className = 'sa-welcome-kicker'; wKicker.textContent = 'SA EMBROIDERY';
-  const wTitle  = document.createElement('div'); wTitle.className  = 'sa-welcome-title';  wTitle.textContent  = 'Welcome. How can we help?';
-  const wRule   = document.createElement('span'); wRule.className   = 'sa-welcome-rule';
-  const wDesc   = document.createElement('div'); wDesc.className   = 'sa-welcome-desc';   wDesc.textContent   = 'Find embroidery and sewing machine spare parts, threads, and accessories. Ask about pricing, shipping, and wholesale orders.';
-  welcome.append(wKicker, wTitle, wRule, wDesc); messages.append(welcome);
+  const welcomePhoto = node('img');
+  welcomePhoto.src = new URL('cat-bobbin.webp',logo);
+  welcomePhoto.alt = '';
+  welcome.append(welcomePhoto);
+  const wTitle  = document.createElement('div'); wTitle.className  = 'sa-welcome-title';  wTitle.textContent  = 'Which part do you need?';
+  const wDesc   = document.createElement('div'); wDesc.className   = 'sa-welcome-desc';   wDesc.textContent   = 'Send a photo, enter a part number or describe what’s happening with your machine.';
+  welcome.append(wTitle, wDesc); messages.append(welcome);
 
   /* ─── PAGE PRODUCT PREVIEW (if #sa-live-products exists) ───────────── */
   async function preview() {
@@ -835,13 +964,24 @@
         const name = document.createElement('h3'); name.className = 'card-title'; name.textContent = p.name;
         const cat  = document.createElement('div'); cat.className  = 'card-cat';   cat.textContent  = p.category;
         const row  = document.createElement('div'); row.className  = 'card-price-row';
-        const stock = document.createElement('span'); stock.className = 'card-price'; stock.textContent = p.stock > 0 ? 'Stock listed: ' + p.stock : 'Request availability';
+        const stock = document.createElement('span'); stock.className = 'card-price'; stock.textContent = 'Ask for a price';
         const btn = document.createElement('button'); btn.className = 'card-btn'; btn.textContent = 'Ask assistant';
         btn.addEventListener('click', () => { if (!panel.classList.contains('open')) launch.click(); sendMessage(p.name + ' part number ' + p.id); });
         row.append(stock, btn); body.append(name, cat, row); card.append(img, body); root.append(card);
       }
     } catch { root.textContent = 'Browse the full product catalog on saembroidery.com.'; }
   }
+  panel.querySelectorAll('.sa-fresh').forEach(button => button.onclick = () => {
+    if (state.busy) return;
+    closeSlidePanel();
+    Object.assign(state, {history: [], photos: [], sent: [], shown: '', quote: {name:'',no:'',url:'',sure:false}});
+    input.value = brand.value = model.value = '';
+    priceBox.reset();
+    draftQuote = {};
+    drawPhotos();
+    messages.replaceChildren(welcome);
+    input.focus();
+  });
   preview();
 
 })();

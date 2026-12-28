@@ -9,10 +9,13 @@ env/
 # Environment secrets
 .env
 
-# Large local databases / caches
-ollama_data/
-qdrant_data/
-scratch/
+.env.*
+!.env.example
+
+# Local runtime files
+.cache/
+.pytest_cache/
+.coverage
 *.log
 
 # OS & Editor

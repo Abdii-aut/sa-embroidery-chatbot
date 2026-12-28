@@ -1,126 +1,72 @@
 ---
-title: SA Embroidery Chatbot
-emoji: 🧵
-colorFrom: green
-colorTo: gray
+title: SA Embroidery Parts Assistant
 sdk: docker
 app_port: 7860
-pinned: false
 ---
 
-# SA Embroidery AI Chatbot
+# SA Embroidery Parts Assistant
 
-Official AI catalog and sales assistant for **SA Embroidery** ([saembroidery.com](https://saembroidery.com)), built with **FastAPI**, **Groq LLM**, and a responsive frontend widget.
+Customers can look up a part number, upload photos, or describe a machine
+fault in English or Roman Urdu. The assistant searches the shop catalogue
+and technical notes. A WhatsApp draft collects the details the sales team
+needs to confirm fit, availability, and pricing.
 
----
+## Local setup
 
-## Architecture Overview
+Use Python 3.10 or later. Run these commands from the repository root.
 
-- **Backend**: FastAPI (`backend/main.py`) providing:
-  - `/chat` endpoint with context injection, intent classification, and fuzzy catalog matching
-  - Direct integration with **Groq** (`openai/gpt-oss-20b`)
-  - Automated catalog sync from live product API (`https://sa-embroidery-backend.onrender.com/api/read/Products`) with local fallback (`data/knowledge_base.json`)
-  - Sliding-window and burst rate-limiting per client IP
-  - Serves preview demo at `/` and widget script at `/widget.js`
-- **Frontend**: Lightweight vanilla JS widget (`frontend/widget.js`) with modern design, product cards, slideshow, and WhatsApp handoff.
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
+```
 
----
+Set `GROQ_API_KEY` and `GEMINI_API_KEY` in the local `.env` file.
+The catalogue and direct number lookup work without credentials.
+
+```sh
+.venv/bin/python -m uvicorn backend.main:app --port 8000
+```
+
+Open [localhost:8000](http://localhost:8000). The [health endpoint](http://localhost:8000/health)
+reports catalogue loading and provider configuration. It does not contact the providers.
 
 ## Deployment
 
-### Option 1: Docker (Local / Self-Hosted VPS)
+Use this directory as the service root. Configure secrets in the hosting
+environment. Set `ALLOWED_ORIGINS` to the sites that embed the widget.
 
-1. Make sure `.env` contains your `GROQ_API_KEY`:
-   ```bash
-   cp .env.example .env
-   # Edit .env and insert your GROQ_API_KEY
-   ```
+- **Docker** builds from the included Dockerfile. Run `docker compose up --build` locally on port 8000.
+- **Render** uses the service definition in `render.yaml`.
+- **Vercel** uses the FastAPI entry point in `pyproject.toml` and the adapter in `api/`.
 
-2. Build and launch the container:
-   ```bash
-   docker compose up -d --build
-   ```
+Set the health check path to `/health`. Rate limits and daily request counters
+are local to each running process. Confirm provider quotas before scaling.
 
-3. Verify status:
-   ```bash
-   docker compose ps
-   curl http://localhost:8000/health
-   ```
+## Project layout
 
-4. Open the chat widget UI at [http://localhost:8000](http://localhost:8000).
+| Directory | Contents |
+| --- | --- |
+| backend | FastAPI routes, part matching, retrieval and response checks |
+| data | Catalogue snapshot, featured products, machine records and technical notes |
+| frontend | Homepage, chat widget, styles, images and local photo decoders |
+| tests | API and catalogue regression tests |
 
-To stop the service:
-```bash
-docker compose down
+The application starts from the bundled catalogue. On long-running servers,
+a background task refreshes products into an ignored local cache. Technical
+notes and verified numbers are maintained separately from that feed.
+
+Photo searches return possible matches. The browser converts supported
+images to JPEG before sending them. Gemini handles photo identification
+with Groq as a fallback. Set `GROQ_VISION_MODEL` to an empty value to disable
+the independent fallback.
+
+## Tests
+
+```sh
+.venv/bin/python -m pip install httpx
+.venv/bin/python -m unittest discover tests
 ```
 
----
-
-### Option 2: Cloud Deployment on Render
-
-This repository includes a `render.yaml` blueprint.
-
-1. Push your repository to GitHub.
-2. In the [Render Dashboard](https://dashboard.render.com/):
-   - Click **New +** -> **Blueprint** and connect your GitHub repository (or choose **Web Service** -> Python runtime).
-   - Enter your `GROQ_API_KEY` under Environment Variables.
-3. Build command:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Start command:
-   ```bash
-   uvicorn backend.main:app --host 0.0.0.0 --port $PORT
-   ```
-
----
-
-### Option 3: Local Python Development
-
-1. Activate your virtual environment:
-   ```bash
-   source venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-2. Run with Uvicorn:
-   ```bash
-   uvicorn backend.main:app --reload --port 8000
-   ```
-
-3. Visit `http://localhost:8000`.
-
----
-
-## Embedding the Chatbot on Any Website
-
-Add the following snippet before the closing `</body>` tag on `saembroidery.com` (replace `https://your-chatbot-domain.com` with your deployed URL):
-
-```html
-<script>
-  window.SA_CHAT_CONFIG = {
-    api: 'https://your-chatbot-domain.com/chat',
-    productsApi: 'https://sa-embroidery-backend.onrender.com/api/read/Products',
-    whatsapp: '923167937030',
-    brand: 'SA Embroidery',
-    priceCurrency: 'USD',
-    site: 'https://saembroidery.com'
-  };
-</script>
-<script src="https://your-chatbot-domain.com/widget.js" async></script>
-```
-
----
-
-## Environment Variables
-
-| Variable | Default | Description |
-|---|---|---|
-| `GROQ_API_KEY` | *(required)* | Groq API Key for LLM completion |
-| `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model identifier |
-| `PRODUCTS_API` | `https://sa-embroidery-backend...` | Live catalog JSON endpoint |
-| `ALLOWED_ORIGINS` | `https://saembroidery.com,...` | CORS allowed origins (comma-separated) |
-| `RATE_LIMIT_PER_MINUTE` | `20` | Max chat requests per minute per IP |
-| `RATE_LIMIT_BURST` | `5` | Max burst chat requests in 10s window |
-| `REFRESH_SECONDS` | `600` | Periodic catalog sync interval in seconds |
-| `PORT` | `8000` | HTTP listening port |
+The suite uses simulated provider responses. Recognition accuracy needs
+a separate evaluation using labelled photographs.
