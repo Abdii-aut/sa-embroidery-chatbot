@@ -113,6 +113,7 @@
 
   /* Product cards */
   .sa-products{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+  .sa-result .sa-products:has(>.sa-product:only-child){grid-template-columns:minmax(0,1fr)}
   .sa-product{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:18px;background:#fff}
   .sa-product-thumb,.sa-product-thumb-placeholder{width:100%;height:160px;padding:10px;object-fit:contain;border-radius:12px;background:#fff}
   .sa-product-thumb-placeholder{display:grid;place-items:center;background:var(--soft);color:var(--muted);font-size:14px}
@@ -355,6 +356,7 @@
     lastLanguage: 'en',
     photos: [],                                  // chosen, not sent yet
     sent: [],                                    // photos of the part the chat is about
+    context: {},
     shown: '',                                   // what the server showed last
     quote: { name: '', no: '', url: '', sure: false },
     slide: { products: [], activeProduct: 0, activeImage: 0 }
@@ -591,7 +593,7 @@
   function add(el) { messages.append(el); messages.scrollTo({ top: el.offsetTop - messages.offsetTop - 12 }); return el; }
 
   // Products of the website and parts from our list use the same card.
-  function productCards(items) {
+  function productCards(items, resultLabel = '') {
     const outer = node('div', 'sa-products');
     const withImage = items.filter(p => p.image_url);
     items.forEach(p => {
@@ -611,7 +613,8 @@
       }
 
       const txt = node('div', 'sa-product-content');
-      if (p.tag) { const tag = node('span', 'sa-label', p.tag); tag.dataset.level = p.tag === 'Number matches' ? 'found' : p.tag === 'Possible match' ? 'unsure' : ''; txt.append(tag); }
+      const label = p.tag === 'Same number in our list' ? 'Number not confirmed' : p.tag;
+      if (label && label !== resultLabel) { const tag = node('span', 'sa-label', label); tag.dataset.level = p.tag === 'Number matches' ? 'found' : p.tag === 'Possible match' ? 'unsure' : ''; txt.append(tag); }
       txt.append(node('strong', '', p.name));
       const about = p.text || p.short_description || p.category || '';
       if (about) {
@@ -621,20 +624,31 @@
           txt.append(detail);
         } else txt.append(node('small', '', about));
       }
-      if (p.no) txt.append(node('span', 'sa-num', 'Number: ' + p.no + (p.confirmed ? '' : ' (not confirmed)')));
+      if (p.no) txt.append(node('span', 'sa-num', 'Number: ' + p.no + (p.confirmed || label === 'Number not confirmed' ? '' : ' (not confirmed)')));
       if (p.wild) txt.append(node('small', '', 'The * in this number stands for a letter or digit that differs.'));
       if (p.fits) txt.append(node('small', '', 'Machines: ' + p.fits));
       if (p.source) txt.append(node('small', '', 'Source: ' + p.source));
       if (p.reason) txt.append(node('small', '', p.reason));
       if (p.warn) txt.append(node('small', 'sa-warn', p.warn));
-      if (!p.confirmed && !p.machine && p.tag) txt.append(node('small', 'sa-warn', 'Number not confirmed. Please ask us on WhatsApp.'));
+      if (!p.confirmed && !p.machine && p.tag && !p.no) txt.append(node('small', 'sa-warn', 'Number not confirmed. Please ask us on WhatsApp.'));
       card.append(txt);
 
       const actions = node('div', 'sa-product-actions');
       const button = (cls, text, onClick) => { const b = node('button', cls, text); b.type = 'button'; b.addEventListener('click', onClick); actions.append(b); };
       if (p.image_url) button('sa-view-btn', 'View', () => openSlidePanel([p, ...withImage.filter(x => x !== p)]));
       if (p.url) button('sa-view-btn', 'Page ↗', () => window.open(productUrl(p), '_blank', 'noopener,noreferrer'));
-      button('sa-mini-cart', 'Price', () => { state.quote = { name: p.name, no: p.no || '', url: p.url || '', sure: !!p.sure }; priceForm(); });
+      button('sa-mini-cart', 'Price', () => {
+        const key = String(p.part_id || p.id);
+        if (state.context.selected !== key) {
+          const pending = !state.context.selected && state.context.results?.includes(key);
+          state.context = { ...(pending ? state.context : {}), selected: key, results: [key], intent: 'price' };
+          clearDraft();
+          state.shown = ''; state.sent = []; state.history = [];
+          if (!pending) brand.value = model.value = '';
+        }
+        state.quote = { name: p.name, no: p.no || '', url: p.url || '', sure: !!p.sure };
+        priceForm();
+      });
       card.append(actions);
       outer.append(card);
     });
@@ -663,7 +677,7 @@
       box.append(list);
     }
     if (r.note) box.append(node('p', 'sa-note', r.note));
-    if (r.cards && r.cards.length) box.append(productCards(r.cards));
+    if (r.cards && r.cards.length) box.append(productCards(r.cards, r.label));
     if (r.needs && r.needs.length) {
       const need = node('div', 'sa-need'), list = node('ul'), more = node('button', 'sa-view-btn sa-more', 'Add another photo of this part'), mine = state.sent;
       r.needs.forEach(x => list.append(node('li', '', x)));
@@ -682,36 +696,70 @@
     <div class="sa-fields">
       <label class="sa-field">Number (if known)<input name="no" maxlength="60" autocomplete="off"></label>
       <label class="sa-field">Machine model<input name="machine" maxlength="80" autocomplete="off"></label>
-      <label class="sa-field">Quantity<input name="qty" type="number" min="1" max="99999" value="1" required></label>
+      <label class="sa-field">Quantity<input name="qty" type="number" min="1" max="99999" required></label>
       <label class="sa-field">Country<input name="country" maxlength="60" required autocomplete="country-name"></label>
     </div>
     <button type="submit">Open WhatsApp with this request</button>`;
   const field = name => priceBox.elements.namedItem(name);
-  // The form stays in the conversation while later searches change state.quote.
+  // The editable form belongs to one selection. An old card may be reselected later.
   let draftQuote = {};
-  function priceForm() {
-    const q = state.quote, machine = [brand.value, model.value].map(x => x.trim()).filter(Boolean).join(' ');
-    if (draftQuote.name !== q.name || draftQuote.no !== q.no || draftQuote.url !== q.url) {
-      field('qty').value = '1';
-      field('machine').value = '';
-    }
-    draftQuote = { ...q };
-    field('part').value = q.name; field('no').value = q.no;
-    if (machine) field('machine').value = machine;
-    add(priceBox);
-    (field('part').value ? field('country') : field('part')).focus({ preventScroll: true });
+  const edited = new Set();
+  function clearDraft() {
+    priceBox.remove();
+    priceBox.reset();
+    edited.clear();
+    draftQuote = {};
   }
-  // The visitor changed the part, so the old page and "number matches" no longer belong to it.
-  for (const name of ['part', 'no']) field(name).addEventListener('input', () => {
-    draftQuote.url = '';
-    draftQuote.sure = false;
+  priceBox.addEventListener('input', e => {
+    const name = e.target.name;
+    edited.add(name);
+    if (name === 'part' || name === 'no') {
+      draftQuote.url = ''; draftQuote.sure = false;
+      if (name === 'part' && !edited.has('no')) field('no').value = '';
+      if (name === 'no' && !edited.has('part')) field('part').value = '';
+      state.context.selected = ''; state.context.results = [];
+      state.shown = ''; state.sent = []; state.history = [];
+      state.quote = { name: '', no: '', url: '', sure: false };
+    }
+    if (name === 'country') {
+      state.context.country = e.target.value.trim();
+      state.context.city = '';
+    }
+    if (name === 'qty') state.context.qty = e.target.validity.valid ? Number(e.target.value) : null;
+    if (name === 'machine') {
+      state.context.brand = '';
+      state.context.model = e.target.value.trim().slice(0,60);
+      brand.value = '';
+      model.value = state.context.model;
+    }
   });
+  function priceForm() {
+    const c = state.context;
+    const machine = [c.brand, c.model].filter(Boolean).join(' ');
+    if (!edited.has('part') && !edited.has('no')) {
+      draftQuote = { ...state.quote };
+      field('part').value = draftQuote.name || '';
+      field('no').value = draftQuote.no || '';
+    }
+    field('qty').value = c.qty || '';
+    field('country').value = c.country || '';
+    if (!edited.has('machine') || field('machine').value.slice(0,60) !== machine) field('machine').value = machine;
+    add(priceBox);
+    (['part','qty','country'].map(field).find(x => !x.value) || field('country')).focus({ preventScroll: true });
+  }
   priceBox.addEventListener('submit', e => {
     e.preventDefault(); e.stopPropagation();
-    const v = name => field(name).value.trim(), q = draftQuote;
-    const text = ['Hello SA Embroidery, I need a price.', 'Part: ' + v('part'), 'Number: ' + (v('no') || 'not known'), 'Machine: ' + (v('machine') || 'not known'),
-      'Quantity: ' + v('qty'), 'Country: ' + v('country'), q.url && 'Page: ' + q.url,
-      q.sure ? 'The number I typed matches your list. Please confirm it before I order.' : 'The exact part is not confirmed. I will send a photo here.'].filter(Boolean).join('\n');
+    const v = name => field(name).value.trim(), q = draftQuote, c = state.context;
+    if (!v('part') || !v('country')) return;
+    const destination = [c.city, v('country')].filter(Boolean).join(', ');
+    const unit = c.unit ? ' ' + c.unit : '';
+    const text = ['Hello SA Embroidery,', 'I would like to request a quotation.',
+      'Product: ' + v('part'), v('no') && 'Part Number: ' + v('no'),
+      v('machine') && 'Machine Model: ' + v('machine'), 'Quantity: ' + v('qty') + unit,
+      'Destination: ' + destination, q.url && 'Page: ' + q.url,
+      !q.sure && 'The exact part is not confirmed. Please verify it before ordering.',
+      'Please confirm the price, availability, compatibility and delivery charges.',
+      'Thank you.'].filter(Boolean).join('\n');
     fetch(cfg.api.replace(/chat\/?$/, 'event'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"name":"quote"}', keepalive: true }).catch(() => {});
     window.open(whatsapp(text), '_blank', 'noopener,noreferrer');
   });
@@ -835,7 +883,7 @@
     try {
       const res = await fetch(cfg.api, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-        body: JSON.stringify({ message: q, history: state.history.slice(-12), language: 'auto', shown: state.shown, brand: brand.value.trim(), model: model.value.trim(), ...extra })
+        body: JSON.stringify({ message: q, context: state.context, history: state.history.slice(-4), language: 'auto', shown: state.shown, brand: brand.value.trim(), model: model.value.trim(), ...extra })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { const e = Error('server'); e.retryable = res.status >= 500 || res.status === 429; e.say = typeof data.detail === 'string' ? data.detail : ''; throw e; }
@@ -860,9 +908,21 @@
       for (const w of data.warnings || []) bubble.append(node('span', 'sa-warn', w));
       for (const i of data.info || []) bubble.append(node('span', 'sa-note', i));
     }
+    if (data.selection_changed || data.intent === 'photo' || data.intent === 'off_topic') {
+      clearDraft();
+      state.history = [];
+      state.quote = {};
+      if (data.intent !== 'photo') state.sent = [];
+    }
+    if (data.context) {
+      state.context = data.context;
+      brand.value = state.context.brand || '';
+      model.value = state.context.model || '';
+    }
     if (data.quote) state.quote = data.quote;
     if (typeof data.shown === 'string') state.shown = data.shown;
     state.history.push({ role: 'user', content: q || '(photo of a part)' }, { role: 'assistant', content: data.answer });
+    state.history = state.history.slice(-4);
     showProducts(data.products);
     if (data.form) priceForm();
     else if (data.whatsapp || /whats ?app|793 ?7030|واٹس|واتس/i.test(data.answer)) whatsappLink(data.whatsapp_url);
@@ -893,6 +953,9 @@
         showAnswer(q, await askServer(q, { follow: true, earlier_images: photos }), bubble);
       }
     } catch (e) {
+      if (!found && (photos.length || /[a-z0-9]-?\d{3}|\b(?:find|show|search)\b/i.test(q))) {
+        clearDraft(); state.context = {}; state.quote = {}; state.history = []; state.sent = []; state.shown = '';
+      }
       formatReply(bubble, e.say || (ur ? 'Abhi jawab nahi mil saka. Dobara koshish karein, ya WhatsApp par poochein.' : 'I could not get an answer. Please try again, or ask us on WhatsApp.'));
       whatsappLink(whatsapp('Hello SA Embroidery, I need help. ' + (q || 'I will send the photo of my part here.')));
       if (photos.length && !found) {
@@ -974,10 +1037,9 @@
   panel.querySelectorAll('.sa-fresh').forEach(button => button.onclick = () => {
     if (state.busy) return;
     closeSlidePanel();
-    Object.assign(state, {history: [], photos: [], sent: [], shown: '', quote: {name:'',no:'',url:'',sure:false}});
+    Object.assign(state, {context: {}, history: [], photos: [], sent: [], shown: '', quote: {name:'',no:'',url:'',sure:false}});
     input.value = brand.value = model.value = '';
-    priceBox.reset();
-    draftQuote = {};
+    clearDraft();
     drawPhotos();
     messages.replaceChildren(welcome);
     input.focus();

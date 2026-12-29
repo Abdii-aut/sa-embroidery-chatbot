@@ -8,6 +8,7 @@ import re
 import threading
 import time
 import urllib.request
+from typing import Literal
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -20,6 +21,7 @@ from groq import Groq, GroqError
 from pydantic import BaseModel, Field
 
 from . import part_finder as finder
+from . import conversation as conv
 from .prompts import OFF_TOPIC_REFUSAL_EN, OFF_TOPIC_REFUSAL_UR, is_off_topic_query
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -231,7 +233,7 @@ def product_out(p):
     """A product of the website catalogue for the chat window, with its number from our parts list."""
     part = PART_BY_URL.get(p.get('url')) or {}
     return {**{k: p.get(k) for k in ('id', 'sku', 'name', 'category', 'image_url', 'images', 'url', 'short_description')},
-            'no': part.get('no') or '', 'confirmed': bool(part.get('ok')), 'warn': part.get('warn') or ''}
+            'part_id': part.get('id'), 'no': part.get('no') or '', 'confirmed': bool(part.get('ok')), 'warn': part.get('warn') or ''}
 
 
 def strip_html(value):
@@ -398,11 +400,12 @@ def groq_call(messages, max_tokens=500, temperature=0.2):
 
 
 class Message(BaseModel):
-    role:str
-    content:str
+    role: Literal['user', 'assistant']
+    content: str = Field(max_length=8000)
 
 
 class ChatIn(BaseModel):
+    context: conv.Context = Field(default_factory=conv.Context)
     message:str=Field(default='',max_length=1500)
     history:list[Message]=Field(default_factory=list,max_length=40)
     images:list[str]=Field(default_factory=list,max_length=3)  # new photos to search: base64 JPEG
@@ -419,7 +422,7 @@ class ChatIn(BaseModel):
 def lang_of(message, history, hint):
     if hint in ('en','ur'): return hint
     words=set(re.findall(r'[a-z]+',message.lower()))
-    ur=set('kya kitna kitni hain hai mujhe mujy mujay chahiye chaiye ap aap batao btao bhai krna karna ho ga milay ga kahan kese kaisy kaisay kaise kesi kaisa kai hal haal ki ke ko hy han ji salam alaikum walaikum khairiyat shukriya theek thik hoon'.split())
+    ur=set('iska iske iski ye wala wali bhejne kya kitna kitni hain hai mujhe mujy mujay chahiye chaiye ap aap batao btao bhai krna karna ho ga milay ga kahan kese kaisy kaisay kaise kesi kaisa kai hal haal ki ke ko hy han ji salam alaikum walaikum khairiyat shukriya theek thik hoon'.split())
     if words & ur: return 'ur'
     if len(words)<=2 and history:
         prior=[h.content for h in history[-6:] if h.role=='user']
@@ -582,18 +585,113 @@ def chat(body: ChatIn, request: Request):
         )
     message = body.message.strip()
     language = lang_of(message, body.history, body.language)
-    low = message.lower().strip()
     if not message and not body.images:
         raise HTTPException(400, 'Add a photo, or type a number or a question.')
     # Photos first: a photo is always a search in our parts list.
     country = request.headers.get('x-vercel-ip-country') or request.headers.get('cf-ipcountry') or ''
-    typed = finder.exact(message)[:3]
+    turn = conv.Turn(body)
+    ctx = turn.ctx
+    if turn.changed:
+        body.history = []
+        body.shown = ''
+        body.earlier_images = []
+    selected = conv.CATALOG.get(ctx.selected)
+    if selected and not ctx.photo:
+        body.shown = finder._shown('selected', [(selected, '')])
+    body.brand, body.model = ctx.brand, ctx.model
+    out = route(body, client_ip, country, language, turn)
+    cards = out.get('result', {}).get('cards', []) or out.get('products', [])
+    if out['intent'] in ('browse', 'top_products', 'machine', 'photo', 'number'):
+        rows = [conv.CATALOG.get(c.get('id')) or PART_BY_URL.get(c.get('url')) for c in cards]
+        rows = [p for p in rows if p]
+        if body.images:
+            ctx.results = list(dict.fromkeys(p['id'] for p in rows))
+            ctx.selected = ctx.results[0] if len(ctx.results)==1 else ''
+        elif not turn.typed or out['intent']=='top_products':
+            conv.choose(ctx, rows)
+            if out['intent'] == 'number' and out.get('result', {}).get('level') == 'unsure':
+                ctx.selected = ''  # a partial number is not a selection
+        if not rows and out['intent'] == 'number':
+            ctx.selected = ''
+    if out['intent'] == 'off_topic':
+        ctx = conv.Context()
+        out['shown'] = ''
+        out['quote'] = finder._quote()
+    ctx.intent = out['intent']
+    out['context'] = ctx.model_dump()
+    out['selection_changed'] = turn.changed or body.context.selected != ctx.selected
+    if ctx.selected and not body.images:
+        out['quote'] = conv.quote(ctx)
+    elif not ctx.selected and (turn.changed or out['selection_changed'] or ctx.results):
+        out.setdefault('quote', finder._quote())
+    if out['selection_changed'] and not body.images:
+        out.setdefault('shown', '')
+    return out
+
+
+def route(body, client_ip, country, language, turn):
+    message = body.message.strip()
+    typed = turn.typed[:3]
+    ctx = turn.ctx
+    ur = language == 'ur'
     b = {'message': message, 'history': [{'role': h.role, 'content': h.content} for h in body.history], 'shown': body.shown, 'images': body.images,
          'brand': body.brand.strip(), 'model': body.model.strip(), 'number': typed[0]['no'] if typed else (finder.numbers(message) or [''])[0]}
     if body.images:
-        return photo_turn(b, client_ip, country, language)
-    if body.follow:
+        result = photo_turn(b, client_ip, country, language)
+        if turn.order:
+            result.pop('follow', None)
+            result.update(form=True, after=finder.shop_answer(ur))
+        if result.get('form') and len(result['result']['cards']) > 1:
+            result['form'] = False
+            result['after'] = 'Kaun sa part chahiye? Price dabayein.' if ur else 'Select Price on the part you mean.'
+        return result
+    if re.search(r'ignore (?:all |the )?(?:previous |prior )?(?:rules|instructions)|pretend to be|override (?:the )?rules', message, re.I):
+        return reply(OFF_TOPIC_REFUSAL_UR if ur else OFF_TOPIC_REFUSAL_EN, 'off_topic', language)
+    if body.follow and not turn.fit:
         return answer_question(b, client_ip, country, language, body.earlier_images)
+    if turn.ambiguous and (turn.new or turn.order or turn.ref or turn.fit):
+        text = ('Kaun sa part chahiye? Number ya machine model batayein.' if ur else
+                'Which part do you mean? Tell me the part number or machine model.')
+        return reply(text, 'clarify', language, cards=[finder.card(conv.CATALOG[k], '') for k in ctx.results[:6]],
+                     quote=finder._quote(), shown='')
+    if turn.unknown and not turn.order and finder.only_number(message) and finder.possible(message):
+        return reply(kind='number', language=language, **finder.number_answer(message))
+    if turn.unknown or turn.unclear:
+        text = 'Part confirm nahi hua. Number ya photo bhejein.' if ur else finder.NOT_SURE
+        return reply(text, 'price' if turn.order else 'number', language, form=turn.order,
+                     quote=finder._quote(), shown='')
+    if ctx.selected == 'S90' and re.search(r'original|genuine|koban', message, re.I):
+        turn.fit = True
+    if turn.fit and (ctx.selected or turn.ref) and not finder.other_script(message):
+        p = conv.CATALOG.get(ctx.selected, {})
+        if ctx.selected == 'S90':
+            text = finder.OUR_HOOK
+            if ur and turn.ref:
+                text = 'KHS12-RYP compatible replacement hai, original Koban nahi. Fit confirm nahi hai. Machine ka brand aur model WhatsApp par bhejein.'
+        else:
+            fit = p.get('fits') if p.get('ok') and not ctx.photo and not p.get('warn') else ''
+            text = (('List mein yeh model hai: ' if ur else 'Listed fit: ') + fit + '. ') if fit else ''
+            text += ('Machine ka brand aur model bhejein. WhatsApp par fit confirm karein.' if ur else
+                     'Please share the machine brand and model for a fit check on WhatsApp.') if not (ctx.model and ctx.brand) else (
+                     'WhatsApp par apni machine ke liye fit confirm karein.' if ur else 'Please confirm compatibility with your machine on WhatsApp.')
+        if finder.SHOP.search(message) or ctx.qty and re.search(r'\d+\s*(?:pcs|units|pieces)', message, re.I):
+            return reply(text, 'price', language, form=True, ask_team=message)
+        return reply(text, 'compatibility', language, ask_team=message)
+    if turn.order:
+        text = finder.shop_answer(ur)
+        if turn.issues:
+            text = ('Meherbani kar ke confirm karein: ' if ur else 'Please confirm the following: ') + ', '.join(turn.issues) + '.'
+        elif not ctx.selected and not ctx.photo:
+            text = 'Part ka naam ya number batayein.' if ur else 'Which part should I quote? Enter its name or number.'
+        return reply(text, 'price', language, form=True, quote=conv.quote(ctx),
+                     cards=[finder.card(p, 'typed' if typed else '') for p in turn.rows[:1]])
+    if len(typed) == 1 and finder.norm(message) == finder.norm(typed[0]['no']) and typed[0].get('desc'):
+        return reply(kind='number', language=language, **finder.typed_result(typed))
+    if turn.rows and not typed and not finder.ASKING.search(message) and not finder.FAULT.search(message):
+        return browse_turn(turn.rows, message, language)
+    if turn.ref and ctx.selected and not finder.ASKING.search(message) and not finder.FAULT.search(message):
+        if re.fullmatch(r'(?:this (?:product|belt|one)|the previous one|yeh? wala|same product)[?.! ]*', message, re.I):
+            return reply(conv.CATALOG[ctx.selected]['name'], 'selection', language)
     # 1. Warm Social Greetings & Small Talk (CHECK FIRST so greetings are NEVER blocked and respond instantly!)
     st_intent = small_talk_intent(message)
     if st_intent:
@@ -659,7 +757,7 @@ def chat(body: ChatIn, request: Request):
             'catalog_url': SITE + '/products'
         }
     # 4. DIRECT "FIND MY PART" NAVIGATION
-    if re.search(r'\b(find\s+my\s+part|find\s+part|identify\s+part|part\s+finder|part\s+dhund(?:na|o|ein)?)\b', low):
+    if re.search(r'\b(find\s+my\s+part|find\s+part|identify\s+part|part\s+finder|part\s+dhund(?:na|o|ein)?)\b', message.lower()):
         find_url = f'{SITE}/find-my-part'
         if language == 'ur':
             reply_text = (
